@@ -1,0 +1,1549 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GranaTexto - Controle Financeiro Inteligente</title>
+    <link rel="preconnect" href="https://cdn.tailwindcss.com">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: { extend: { fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] } } }
+        };
+    </script>
+    <style>
+        html, body {
+            color-scheme: dark;
+            background: #09090b;
+            color: #f4f4f5;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: contain;
+        }
+        body { min-height: 100vh; padding-bottom: 7rem; }
+        /* Animação rápida de abertura (<= 1.15s) */
+        #splashScreen {
+            position: fixed; inset: 0; z-index: 120;
+            background: #09090b;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            animation: splashFadeOut 0.35s ease 0.8s forwards;
+            pointer-events: none;
+        }
+        @keyframes splashFadeOut {
+            to { opacity: 0; visibility: hidden; }
+        }
+        .splash-logo {
+            animation: logoPop 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        @keyframes logoPop {
+            0% { opacity: 0; transform: scale(0.82); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+        .modal-backdrop {
+            background: rgba(0, 0, 0, 0.72);
+            backdrop-filter: blur(6px);
+        }
+        .gemini-btn .gemini-label {
+            max-width: 0;
+            opacity: 0;
+            overflow: hidden;
+            white-space: nowrap;
+            transition: max-width 0.25s ease, opacity 0.2s ease, margin-left 0.25s ease;
+        }
+        .gemini-btn:hover .gemini-label,
+        .gemini-btn:focus-visible .gemini-label {
+            max-width: 90px;
+            opacity: 1;
+            margin-left: 6px;
+        }
+        #pullIndicator {
+            position: fixed; top: 0; left: 50%; transform: translate(-50%, -100%);
+            z-index: 80; transition: transform 0.18s ease;
+        }
+        #pullIndicator.visible { transform: translate(-50%, 12px); }
+    </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 antialiased">
+<!-- Splash rápida (1,15s) -->
+    <div id="splashScreen" aria-hidden="true">
+        <div class="splash-logo flex flex-col items-center gap-3">
+            <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+                <svg class="w-9 h-9 text-zinc-950" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                </svg>
+            </div>
+            <span class="text-lg font-extrabold tracking-tight text-zinc-100">Grana<span class="text-emerald-400">Texto</span></span>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-[110] px-4 py-2.5 rounded-2xl bg-zinc-900 border border-zinc-700 text-xs font-medium text-zinc-100 shadow-2xl opacity-0 pointer-events-none transition-all duration-200 max-w-[92vw] text-center"></div>
+
+    <!-- Container principal -->
+    <div class="max-w-3xl mx-auto px-4 pt-4">
+        <!-- Cabeçalho -->
+        <header class="flex items-start justify-between gap-3 mb-5">
+            <!-- Esquerda: marca + ações compactas -->
+            <div class="flex items-center gap-2 pt-1">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5 text-zinc-950" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-base font-extrabold tracking-tight leading-none">Grana<span class="text-emerald-400">Texto</span></h1>
+                    <div id="syncBadge" class="text-[10px] text-zinc-500 mt-1 flex items-center gap-1">
+                        <span id="syncDot" class="w-1.5 h-1.5 rounded-full bg-zinc-600"></span>
+                        <span id="syncText">Local</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Direita: Carrossel 3 meses + IA Gemini + Menu -->
+            <div class="flex flex-col items-end gap-2">
+                <!-- Carrossel de 3 meses alinhado à direita -->
+                <div class="flex flex-col items-center">
+                    <span id="carouselYear" class="text-[10px] font-semibold text-zinc-500 leading-none mb-1">2026</span>
+                    <div class="flex items-center gap-0.5">
+                        <button id="prevMonthBtn" type="button" aria-label="Mês anterior" class="w-6 h-6 rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/80 flex items-center justify-center transition">
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                        </button>
+                        <div id="monthCarousel" class="flex items-center gap-1"></div>
+                        <button id="nextMonthBtn" type="button" aria-label="Próximo mês" class="w-6 h-6 rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/80 flex items-center justify-center transition">
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Menu e botão de IA abaixo do carrossel -->
+                <div class="flex items-center gap-1.5">
+                    <!-- Botão IA Gemini compacto (mostra texto no hover) -->
+                    <button id="geminiBtn" type="button" title="IA Gemini" class="gemini-btn h-8 px-2.5 rounded-xl bg-zinc-900 border border-zinc-800 hover:border-indigo-500/50 text-indigo-400 flex items-center justify-center transition">
+                        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12 2l2.4 7.2L21.6 12l-7.2 2.4L12 21.6l-2.4-7.2L2.4 12l7.2-2.8L12 2z"/>
+                        </svg>
+                        <span class="gemini-label text-xs font-semibold text-zinc-200">IA Gemini</span>
+                    </button>
+
+                    <!-- Menu Superior -->
+                    <div class="relative">
+                        <button id="menuBtn" type="button" aria-label="Abrir menu" class="w-8 h-8 rounded-xl bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-zinc-200 flex items-center justify-center transition">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+                            </svg>
+                        </button>
+                        <div id="menuDrop" class="hidden absolute right-0 mt-2 w-56 rounded-2xl bg-zinc-900 border border-zinc-800 p-1.5 shadow-2xl z-50">
+                            <button id="menuProfileBtn" type="button" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm text-zinc-200 hover:bg-zinc-800 transition text-left">
+                                <span id="menuUserAvatar" class="w-7 h-7 rounded-full bg-zinc-800 text-emerald-400 flex items-center justify-center text-xs font-bold shrink-0">👤</span>
+                                <span class="min-w-0 flex-1">
+                                    <span id="menuUserName" class="block text-xs font-semibold text-zinc-100 truncate">Entrar / Sincronizar</span>
+                                    <span id="menuUserEmail" class="block text-[10px] text-zinc-400 truncate">Salve na nuvem</span>
+                                </span>
+                            </button>
+                            <div class="my-1 border-t border-zinc-800"></div>
+                            <button id="menuSettingsBtn" type="button" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm text-zinc-200 hover:bg-zinc-800 transition text-left">
+                                <svg class="w-4 h-4 text-zinc-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                                Configurações
+                            </button>
+                            <button id="menuBackupBtn" type="button" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm text-zinc-200 hover:bg-zinc-800 transition text-left">
+                                <svg class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 3"/></svg>
+                                Backup / Restaurar
+                            </button>
+                            <button id="menuCsvBtn" type="button" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm text-zinc-200 hover:bg-zinc-800 transition text-left">
+                                <svg class="w-4 h-4 text-zinc-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                Exportar CSV
+                            </button>
+                            <div class="my-1 border-t border-zinc-800"></div>
+                            <button id="menuClearBtn" type="button" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm text-rose-400 hover:bg-rose-500/10 transition text-left">
+                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+                                Limpar Tudo
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- 4 Cards de Resumo -->
+        <section class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-4">
+            <button data-card="income" type="button" class="summary-card text-left p-3.5 rounded-2xl bg-zinc-900/90 border border-zinc-800/90 hover:border-emerald-500/40 transition">
+                <div class="text-[11px] font-medium text-zinc-400 mb-1">Ganhos</div>
+                <div id="cardIncome" class="text-base sm:text-lg font-extrabold text-emerald-400 tracking-tight">R$ 0,00</div>
+            </button>
+            <button data-card="expense" type="button" class="summary-card text-left p-3.5 rounded-2xl bg-zinc-900/90 border border-zinc-800/90 hover:border-rose-500/40 transition">
+                <div class="text-[11px] font-medium text-zinc-400 mb-1">Despesas</div>
+                <div id="cardExpense" class="text-base sm:text-lg font-extrabold text-rose-400 tracking-tight">R$ 0,00</div>
+            </button>
+            <button data-card="investment" type="button" class="summary-card text-left p-3.5 rounded-2xl bg-zinc-900/90 border border-zinc-800/90 hover:border-sky-500/40 transition">
+                <div class="text-[11px] font-medium text-zinc-400 mb-1">Investimentos</div>
+                <div id="cardInvestment" class="text-base sm:text-lg font-extrabold text-sky-400 tracking-tight">R$ 0,00</div>
+            </button>
+            <button data-card="balance" type="button" class="summary-card text-left p-3.5 rounded-2xl bg-zinc-900/90 border border-zinc-800/90 hover:border-zinc-600 transition">
+                <div class="text-[11px] font-medium text-zinc-400 mb-1">Saldo Atual</div>
+                <div id="cardBalance" class="text-base sm:text-lg font-extrabold text-zinc-100 tracking-tight">R$ 0,00</div>
+                <div id="cardProjected" class="text-[10px] text-zinc-500 mt-0.5 truncate">Projetado: R$ 0,00</div>
+            </button>
+        </section>
+
+        <!-- Histórico -->
+        <section class="mb-5">
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+                <h2 class="text-sm font-bold text-zinc-100">Histórico</h2>
+                <!-- Dropdown customizado "Todos" com mesmo design do menu superior -->
+                <div class="relative">
+                    <button id="filterDropdownBtn" type="button" class="px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-xs font-semibold text-zinc-200 flex items-center gap-1.5 transition">
+                        <span id="filterDropdownLabel">Todos</span>
+                        <svg class="w-3.5 h-3.5 text-zinc-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                    </button>
+                    <div id="filterDropdownMenu" class="hidden absolute right-0 mt-1.5 w-44 rounded-2xl bg-zinc-900 border border-zinc-800 p-1.5 shadow-2xl z-40"></div>
+                </div>
+            </div>
+
+            <!-- Busca com lupa -->
+            <div class="relative mb-3">
+                <svg class="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+                <input id="searchInput" type="search" placeholder="Buscar por descrição ou categoria..." class="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-zinc-900 border border-zinc-800 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-emerald-500/50 transition">
+            </div>
+
+            <div id="historyList" class="space-y-2"></div>
+        </section>
+
+        <!-- Card de Distribuição Financeira (Gráfico à esquerda, texto à direita) -->
+        <section id="chartCard" class="p-4 rounded-2xl bg-zinc-900/90 border border-zinc-800/90 hover:border-zinc-700 transition cursor-pointer">
+            <div class="flex items-center justify-between mb-2">
+                <h2 class="text-xs font-bold text-zinc-300 uppercase tracking-wider">Distribuição Financeira</h2>
+                <span class="text-[11px] text-zinc-500">Toque para expandir</span>
+            </div>
+            <div id="chartPreview" class="flex items-center gap-4"></div>
+        </section>
+    </div>
+
+    <!-- FAB (+) -->
+    <button id="fabBtn" type="button" aria-label="Novo lançamento" class="fixed bottom-6 right-6 z-40 w-14 h-14 rounded-2xl bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-zinc-950 shadow-xl shadow-emerald-500/25 flex items-center justify-center transition">
+        <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    </button>
+
+    <!-- Modal de Inserção (Único e Múltiplos) -->
+    <div id="entryModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl bg-zinc-900 border border-zinc-800 p-5 shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-base font-bold text-zinc-100">Novo Lançamento</h3>
+                <button id="closeEntryModalBtn" type="button" class="w-8 h-8 rounded-full bg-zinc-800 text-zinc-400 hover:text-zinc-100 flex items-center justify-center">✕</button>
+            </div>
+            <div class="flex items-start gap-2 mb-2.5">
+                <!-- Seletor de ícone iniciando com triângulo -->
+                <div class="relative shrink-0">
+                    <button id="entryIconBtn" type="button" class="h-10 w-10 rounded-xl bg-zinc-950 border border-zinc-800 hover:border-zinc-700 flex items-center justify-center text-base transition">
+                        <span id="entryIconSelected">▾</span>
+                    </button>
+                    <div id="emojiPicker" class="hidden absolute left-0 mt-1.5 w-64 p-2.5 rounded-2xl bg-zinc-900 border border-zinc-800 shadow-2xl z-50">
+                        <div id="emojiGrid" class="grid grid-cols-6 gap-1 mb-2"></div>
+                        <input id="customEmojiInput" type="text" maxlength="4" placeholder="Outro emoji..." class="w-full px-2.5 py-1.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-emerald-500/50">
+                    </div>
+                </div>
+                <textarea id="entryInput" rows="1" placeholder="Inserir texto" class="flex-1 min-h-[40px] max-h-32 px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm leading-5 text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-emerald-500/50 resize-none overflow-y-auto"></textarea>
+            </div>
+            <p class="text-[11px] text-zinc-500 mb-3">Digite descrição e valor. Para vários itens, use uma linha por item ou separe com <code class="text-zinc-400">;</code>.</p>
+            <div id="organicCategoryTags" class="flex flex-wrap items-center gap-1.5 mb-3"></div>
+            <div id="inlineNewCategoryBox" class="hidden mb-3 flex items-center gap-2">
+                <input id="inlineNewCategoryInput" type="text" maxlength="40" placeholder="Nome da nova categoria..." class="flex-1 px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-emerald-500/50">
+                <button id="inlineNewCategorySaveBtn" type="button" class="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-bold transition">Salvar</button>
+            </div>
+            <div class="flex items-center justify-end gap-2">
+                <button id="cancelEntryBtn" type="button" class="px-4 py-2.5 rounded-xl bg-zinc-800 text-zinc-200 text-xs font-semibold hover:bg-zinc-700 transition">Cancelar</button>
+                <button id="submitEntryBtn" type="button" class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-bold transition">Adicionar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Gráfico Expandido -->
+    <div id="chartModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="w-full sm:max-w-lg max-h-[88vh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-zinc-900 border border-zinc-800 p-5 shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-bold text-zinc-100">Análise Financeira</h3>
+                <button id="closeChartModalBtn" type="button" class="w-8 h-8 rounded-full bg-zinc-800 text-zinc-400 hover:text-zinc-100 flex items-center justify-center">✕</button>
+            </div>
+            <div id="chartModalBody" class="overflow-y-auto space-y-4 pr-1"></div>
+        </div>
+    </div>
+
+    <!-- Modal Detalhes do Card -->
+    <div id="cardDetailsModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="w-full sm:max-w-lg max-h-[82vh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-zinc-900 border border-zinc-800 p-5 shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <h3 id="cardDetailsTitle" class="text-base font-bold text-zinc-100">Detalhes</h3>
+                <button id="closeCardDetailsBtn" type="button" class="w-8 h-8 rounded-full bg-zinc-800 text-zinc-400 hover:text-zinc-100 flex items-center justify-center">✕</button>
+            </div>
+            <div id="cardDetailsBody" class="overflow-y-auto space-y-2 pr-1"></div>
+        </div>
+    </div>
+
+    <!-- Modal IA Gemini -->
+    <div id="geminiModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+        <div class="w-full max-w-sm rounded-3xl bg-zinc-900 border border-zinc-800 p-5 shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-base font-bold text-zinc-100">IA Gemini</h3>
+                <button id="closeGeminiModalBtn" type="button" class="w-8 h-8 rounded-full bg-zinc-800 text-zinc-400 hover:text-zinc-100 flex items-center justify-center">✕</button>
+            </div>
+            <p class="text-xs text-zinc-400 mb-3">Em breve: a interpretação por IA ainda não está ligada. Por enquanto o app usa o parser local instantâneo.</p>
+        </div>
+    </div>
+
+    <!-- Modal Configurações -->
+    <div id="settingsModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+        <div class="w-full max-w-sm rounded-3xl bg-zinc-900 border border-zinc-800 p-5 shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-bold text-zinc-100">Configurações</h3>
+                <button id="closeSettingsModalBtn" type="button" class="w-8 h-8 rounded-full bg-zinc-800 text-zinc-400 hover:text-zinc-100 flex items-center justify-center">✕</button>
+            </div>
+            <label class="flex items-start justify-between gap-3 p-3 rounded-2xl bg-zinc-950/70 border border-zinc-800 cursor-pointer">
+                <div>
+                    <div class="text-sm font-semibold text-zinc-100">Saldo acumulativo</div>
+                    <div class="text-[11px] text-zinc-400 mt-0.5">Se desativado, o saldo zera a cada mês.</div>
+                </div>
+                <input id="cumulativeToggle" type="checkbox" class="mt-1 w-4 h-4 accent-emerald-500">
+            </label>
+            <div class="mt-4 pt-4 border-t border-zinc-800">
+                <div class="text-xs font-bold text-zinc-300 uppercase tracking-wider mb-2">Categorias Personalizadas</div>
+                <div class="flex items-center gap-2 mb-2.5">
+                    <input id="settingsNewCategoryInput" type="text" maxlength="40" placeholder="Ex.: Pets, Assinaturas..." class="flex-1 px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-emerald-500/50">
+                    <button id="settingsAddCategoryBtn" type="button" class="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-bold transition">Adicionar</button>
+                </div>
+                <div id="settingsCategoriesList" class="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Perfil / Login -->
+    <div id="authModal" class="hidden fixed inset-0 z-[65] modal-backdrop flex items-center justify-center p-4">
+        <div class="w-full max-w-sm rounded-3xl bg-zinc-900 border border-zinc-800 p-5 shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-bold text-zinc-100">Perfil e Sincronização</h3>
+                <button id="closeAuthModalBtn" type="button" class="w-8 h-8 rounded-full bg-zinc-800 text-zinc-400 hover:text-zinc-100 flex items-center justify-center">✕</button>
+            </div>
+            <div id="authLoggedOutView">
+                <form id="authEmailForm" class="space-y-2.5 mb-3">
+                    <input id="authEmailInput" type="email" required placeholder="E-mail" class="w-full px-3.5 py-2.5 rounded-2xl bg-zinc-950 border border-zinc-800 text-sm text-zinc-100 focus:outline-none focus:border-emerald-500/50">
+                    <input id="authPassInput" type="password" required placeholder="Senha" class="w-full px-3.5 py-2.5 rounded-2xl bg-zinc-950 border border-zinc-800 text-sm text-zinc-100 focus:outline-none focus:border-emerald-500/50">
+                    <button id="authSubmitBtn" type="submit" class="w-full py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-sm font-bold transition">Entrar</button>
+                </form>
+                <button id="authToggleModeBtn" type="button" class="w-full text-xs text-zinc-400 hover:text-zinc-200 mb-3">Não tem conta? Criar conta</button>
+                <div class="space-y-2">
+                    <button id="authGoogleBtn" type="button" class="w-full py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-100 transition">Continuar com Google</button>
+                    <button id="authFacebookBtn" type="button" class="w-full py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-100 transition">Continuar com Facebook</button>
+                    <button id="authAppleBtn" type="button" class="w-full py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-100 transition">Continuar com Apple ID</button>
+                </div>
+            </div>
+            <div id="authLoggedInView" class="hidden space-y-3">
+                <div class="p-3 rounded-2xl bg-zinc-950/70 border border-zinc-800">
+                    <div id="authUserName" class="text-sm font-bold text-zinc-100"></div>
+                    <div id="authUserEmail" class="text-xs text-zinc-400"></div>
+                </div>
+                <button id="authLogoutBtn" type="button" class="w-full py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 text-xs font-bold transition">Sair da conta</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Backup -->
+    <div id="backupModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="w-full sm:max-w-lg max-h-[82vh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-zinc-900 border border-zinc-800 p-5 shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-base font-bold text-zinc-100">Backup / Restaurar</h3>
+                <button id="closeBackupModalBtn" type="button" class="w-8 h-8 rounded-full bg-zinc-800 text-zinc-400 flex items-center justify-center">✕</button>
+            </div>
+            <div id="backupListBody" class="overflow-y-auto space-y-2 pr-1 mb-3"></div>
+            <button id="restoreAllBackupBtn" type="button" class="w-full py-2.5 rounded-xl bg-emerald-500 text-zinc-950 text-xs font-bold">Restaurar tudo</button>
+        </div>
+    </div>
+
+    <!-- Modal Confirmação -->
+    <div id="confirmModal" class="hidden fixed inset-0 z-[70] modal-backdrop flex items-center justify-center p-4">
+        <div class="w-full max-w-sm rounded-3xl bg-zinc-900 border border-zinc-800 p-5 shadow-2xl">
+            <h3 id="confirmTitle" class="text-base font-bold text-zinc-100 mb-2">Confirmar</h3>
+            <p id="confirmMessage" class="text-sm text-zinc-400 mb-5"></p>
+            <div class="flex justify-end gap-2">
+                <button id="confirmCancelBtn" type="button" class="px-4 py-2 rounded-xl bg-zinc-800 text-zinc-200 text-xs font-semibold hover:bg-zinc-700">Cancelar</button>
+                <button id="confirmOkBtn" type="button" class="px-4 py-2 rounded-xl bg-rose-500 text-white text-xs font-bold hover:bg-rose-400">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            const STORAGE_DATA_KEY = 'granatexto_v4_data';
+            const STORAGE_BACKUP_KEY = 'granatexto_v4_backup';
+            const STORAGE_SETTINGS_KEY = 'granatexto_v4_settings';
+            const STORAGE_CATEGORIES_KEY = 'granatexto_v4_categories';
+            const STORAGE_GEMINI_KEY = 'granatexto_gemini_key';
+
+            const MONTHS_SHORT = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+            const EMOJIS = [
+                '🍔','🛒','🍕','☕','🚗','⛽','🚌','🏠','💡','💧',
+                '📱','🌐','💊','🏥','🎮','🎬','✈️','👕','📚','🎓',
+                '💰','💵','📈','🏦','₿','💳','🎁','🐶','🛠️','🧾'
+            ];
+
+            const CATEGORY_RULES = [
+                {
+                    type: 'investment',
+                    category: 'Investimentos',
+                    icon: '📈',
+                    words: ['btc','bct','bitcoin','eth','ethereum','cripto','crypto','ação','acoes','ações','fii','fiis','lci','lca','cdb','rdb','tesouro','selic','poupança','poupanca','aporte','etf','bdr','coe','debênture','debenture','fundo','corretora','investimento','investir','xp','nuinvest','clear','rico']
+                },
+                {
+                    type: 'income',
+                    category: 'Salário / Renda',
+                    icon: '💰',
+                    words: ['salário','salario','adiantamento','vale','pagamento','13º','13o','plr','férias','ferias','rescisão','rescisao','freela','freelance','bonus','bônus','pix recebido','recebi','renda','dividendo','dividendos','reembolso','estorno','cashback','venda','comissão','comissao','prolabore','pró-labore','adicional','aposentadoria','pensão','pensao','aluguel recebido','mesada','bolsa']
+                },
+                { type: 'expense', category: 'Alimentação', icon: '🍔', words: ['almoço','almoco','jantar','café','cafe','lanche','mercado','supermercado','padaria','ifood','restaurante','pizza','burger','hamburguer','feira','açougue','acougue','lanchonete','sushi','marmita','hortifruti','bebida','cafeteria','refeição','refeicao'] },
+                { type: 'expense', category: 'Transporte', icon: '🚗', words: ['uber','99','99pop','gasolina','etanol','combustível','combustivel','ônibus','onibus','metrô','metro','estacionamento','pedágio','pedagio','oficina','pneu','passagem','ipva','seguro auto','lavagem','manutenção carro'] },
+                { type: 'expense', category: 'Moradia', icon: '🏠', words: ['aluguel','condomínio','condominio','luz','energia','água','agua','gás','gas','internet','iptu','faxina','reforma','móvel','movel','eletrodoméstico','energia elétrica'] },
+                { type: 'expense', category: 'Saúde', icon: '💊', words: ['farmácia','farmacia','remédio','remedio','consulta','médico','medico','dentista','plano de saúde','academia','exame','psicólogo','psicologo','fisioterapia','óculos','oculos'] },
+                { type: 'expense', category: 'Lazer', icon: '🎬', words: ['cinema','netflix','spotify','amazon prime','disney','hbo','show','viagem','hotel','bar','cerveja','jogo','game','steam','psn','xbox','ingresso','festa','streaming','assinatura'] },
+                { type: 'expense', category: 'Educação', icon: '📚', words: ['curso','livro','faculdade','escola','mensalidade','udemy','material','apostila','workshop','pós','mba','inglês','ingles'] }
+            ];
+
+            const FILTER_OPTIONS = [
+                { value: 'all', label: 'Todos' },
+                { value: 'income', label: 'Ganhos' },
+                { value: 'expense', label: 'Despesas' },
+                { value: 'investment', label: 'Investimentos' },
+                { value: 'future', label: 'Futuros' }
+            ];
+
+            const now = new Date();
+            const state = {
+                entries: [],
+                backupEntries: [],
+                customCategories: [],
+                settings: { cumulativeBalance: false },
+                year: now.getFullYear(),
+                month: now.getMonth(),
+                filter: 'all',
+                search: '',
+                selectedIcon: '',
+                selectedCategory: '',
+                multiOverrides: {},
+                activePreviewIdx: -1,
+                updatedAt: 0,
+                user: null,
+                authMode: 'login'
+            };
+
+            let saveTimer = null;
+            let confirmCallback = null;
+
+            function getTodayISO() {
+                const d = new Date();
+                return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            }
+
+            function genId() {
+                return `gt_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+            }
+
+            function escapeHtml(str) {
+                return String(str ?? '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            function formatCurrency(val) {
+                const num = Number(val) || 0;
+                return num.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            }
+
+            function formatDateBR(iso) {
+                if (!iso || typeof iso !== 'string') return '';
+                const [y, m, d] = iso.split('-');
+                return (y && m && d) ? `${d}/${m}/${y}` : iso;
+            }
+
+            function sanitizeEntry(raw) {
+                if (!raw || typeof raw !== 'object') return null;
+                const value = Number(raw.value);
+                if (!Number.isFinite(value) || value <= 0) return null;
+                const type = ['income', 'expense', 'investment'].includes(raw.type) ? raw.type : 'expense';
+                const dateStr = (typeof raw.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.date))
+                    ? raw.date
+                    : getTodayISO();
+                return {
+                    id: (typeof raw.id === 'string' && raw.id.trim()) ? raw.id.trim() : genId(),
+                    description: String(raw.description || 'Lançamento').trim().slice(0, 140),
+                    value: Math.round(value * 100) / 100,
+                    date: dateStr,
+                    category: String(raw.category || 'Outros').trim().slice(0, 40),
+                    icon: String(raw.icon || '🧾').trim().slice(0, 8),
+                    type,
+                    isFuture: Boolean(raw.isFuture && dateStr > getTodayISO()),
+                    updatedAt: Number(raw.updatedAt) || Date.now()
+                };
+            }
+
+            function addCustomCategory(rawName) {
+                const name = String(rawName || '').trim().slice(0, 40);
+                if (!name) return '';
+                const existing = getAllCategoryNames().find(c => c.toLowerCase() === name.toLowerCase());
+                if (existing) return existing;
+                state.customCategories.push(name);
+                persistState();
+                return name;
+            }
+
+            function mergeEntriesById(localArr, remoteArr) {
+                const map = new Map();
+                for (const raw of [...(Array.isArray(localArr) ? localArr : []), ...(Array.isArray(remoteArr) ? remoteArr : [])]) {
+                    const item = sanitizeEntry(raw);
+                    if (!item) continue;
+                    const prev = map.get(item.id);
+                    if (!prev || (Number(item.updatedAt) || 0) >= (Number(prev.updatedAt) || 0)) {
+                        map.set(item.id, item);
+                    }
+                }
+                return Array.from(map.values());
+            }
+
+            function showToast(msg) {
+                const el = document.getElementById('toast');
+                if (!el) return;
+                el.textContent = msg;
+                el.style.opacity = '1';
+                clearTimeout(el._t);
+                el._t = setTimeout(() => { el.style.opacity = '0'; }, 2400);
+            }
+
+            function setSyncStatus(mode) {
+                const dot = document.getElementById('syncDot');
+                const txt = document.getElementById('syncText');
+                if (!dot || !txt) return;
+                if (mode === 'online') {
+                    dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+                    txt.textContent = 'Sincronizado';
+                } else if (mode === 'syncing') {
+                    dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400';
+                    txt.textContent = 'Sincronizando...';
+                } else {
+                    dot.className = 'w-1.5 h-1.5 rounded-full bg-zinc-600';
+                    txt.textContent = 'Local';
+                }
+            }
+
+            function loadLocalState() {
+                try {
+                    const rawData = localStorage.getItem(STORAGE_DATA_KEY);
+                    if (rawData) {
+                        const parsed = JSON.parse(rawData);
+                        state.entries = Array.isArray(parsed) ? parsed.map(sanitizeEntry).filter(Boolean) : [];
+                    } else {
+                        state.entries = [];
+                    }
+                    const rawBackup = localStorage.getItem(STORAGE_BACKUP_KEY);
+                    if (rawBackup) {
+                        const parsedBackup = JSON.parse(rawBackup);
+                        state.backupEntries = Array.isArray(parsedBackup)
+                            ? parsedBackup.map(item => {
+                                const clean = sanitizeEntry(item);
+                                return clean ? { ...clean, deletedAt: Number(item?.deletedAt) || Date.now(), backupReason: String(item?.backupReason || 'removido') } : null;
+                            }).filter(Boolean)
+                            : [];
+                    } else {
+                        state.backupEntries = [];
+                    }
+                    const rawSettings = localStorage.getItem(STORAGE_SETTINGS_KEY);
+                    if (rawSettings) {
+                        const parsedSettings = JSON.parse(rawSettings);
+                        if (parsedSettings && typeof parsedSettings === 'object') {
+                            state.settings = { cumulativeBalance: Boolean(parsedSettings.cumulativeBalance) };
+                        }
+                    }
+                    const rawCats = localStorage.getItem(STORAGE_CATEGORIES_KEY);
+                    if (rawCats) {
+                        const parsedCats = JSON.parse(rawCats);
+                        state.customCategories = Array.isArray(parsedCats)
+                            ? parsedCats.filter(c => typeof c === 'string' && c.trim()).map(c => c.trim().slice(0, 40))
+                            : [];
+                    } else {
+                        state.customCategories = [];
+                    }
+                } catch {
+                    state.entries = [];
+                    state.backupEntries = [];
+                    state.customCategories = [];
+                    state.settings = { cumulativeBalance: false };
+                }
+            }
+
+            function persistState() {
+                state.updatedAt = Date.now();
+                try {
+                    localStorage.setItem(STORAGE_DATA_KEY, JSON.stringify(state.entries));
+                    localStorage.setItem(STORAGE_BACKUP_KEY, JSON.stringify(state.backupEntries));
+                    localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify(state.settings));
+                    localStorage.setItem(STORAGE_CATEGORIES_KEY, JSON.stringify(state.customCategories));
+                } catch {
+                    showToast('Atenção: armazenamento local cheio.');
+                }
+                if (typeof window.__gtFlushCloud === 'function' && navigator.onLine) {
+                    clearTimeout(saveTimer);
+                    saveTimer = setTimeout(() => window.__gtFlushCloud(), 350);
+                }
+            }
+
+            function getAllCategoryNames() {
+                const defaults = CATEGORY_RULES.map(r => r.category);
+                return [...new Set([...state.customCategories, ...defaults])];
+            }
+
+            function getCategoryTagStyle(cat, isActive) {
+                const c = String(cat || '').toLowerCase();
+                if (c.includes('salário') || c.includes('renda')) {
+                    return isActive
+                        ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-300'
+                        : 'bg-emerald-500/10 border-emerald-500/25 text-emerald-400 hover:border-emerald-400/50';
+                }
+                if (c.includes('investimento')) {
+                    return isActive
+                        ? 'bg-sky-500/20 border-sky-400/60 text-sky-300'
+                        : 'bg-sky-500/10 border-sky-500/25 text-sky-400 hover:border-sky-400/50';
+                }
+                if (c.includes('alimentação')) {
+                    return isActive
+                        ? 'bg-amber-500/20 border-amber-400/60 text-amber-300'
+                        : 'bg-amber-500/10 border-amber-500/25 text-amber-400 hover:border-amber-400/50';
+                }
+                if (c.includes('transporte')) {
+                    return isActive
+                        ? 'bg-violet-500/20 border-violet-400/60 text-violet-300'
+                        : 'bg-violet-500/10 border-violet-500/25 text-violet-400 hover:border-violet-400/50';
+                }
+                if (c.includes('moradia')) {
+                    return isActive
+                        ? 'bg-teal-500/20 border-teal-400/60 text-teal-300'
+                        : 'bg-teal-500/10 border-teal-500/25 text-teal-400 hover:border-teal-400/50';
+                }
+                if (c.includes('saúde')) {
+                    return isActive
+                        ? 'bg-rose-500/20 border-rose-400/60 text-rose-300'
+                        : 'bg-rose-500/10 border-rose-500/25 text-rose-400 hover:border-rose-400/50';
+                }
+                if (c.includes('lazer')) {
+                    return isActive
+                        ? 'bg-pink-500/20 border-pink-400/60 text-pink-300'
+                        : 'bg-pink-500/10 border-pink-500/25 text-pink-400 hover:border-pink-400/50';
+                }
+                if (c.includes('educação')) {
+                    return isActive
+                        ? 'bg-indigo-500/20 border-indigo-400/60 text-indigo-300'
+                        : 'bg-indigo-500/10 border-indigo-500/25 text-indigo-400 hover:border-indigo-400/50';
+                }
+                return isActive
+                    ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-300'
+                    : 'bg-zinc-950 border-zinc-800 text-zinc-300 hover:border-zinc-700';
+            }
+
+            const CATEGORY_COLORS = {
+                'Investimentos': '#38bdf8',
+                'Salário / Renda': '#34d399',
+                'Alimentação': '#fbbf24',
+                'Transporte': '#a78bfa',
+                'Moradia': '#2dd4bf',
+                'Saúde': '#fb7185',
+                'Lazer': '#f472b6',
+                'Educação': '#818cf8',
+                'Outros': '#94a3b8'
+            };
+
+            const EXTRA_CATEGORY_PALETTE = [
+                '#fb923c', '#22d3ee', '#a3e635', '#e879f9', '#facc15', '#4ade80', '#f87171', '#60a5fa'
+            ];
+
+            function getCategoryColor(cat) {
+                const name = String(cat || 'Outros').trim();
+                if (CATEGORY_COLORS[name]) return CATEGORY_COLORS[name];
+                let hash = 0;
+                for (let i = 0; i < name.length; i++) {
+                    hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
+                }
+                return EXTRA_CATEGORY_PALETTE[hash % EXTRA_CATEGORY_PALETTE.length];
+            }
+
+            function renderSettingsCategories() {
+                const container = document.getElementById('settingsCategoriesList');
+                if (!container) return;
+                if (!state.customCategories.length) {
+                    container.innerHTML = '<span class="text-[11px] text-zinc-500">Nenhuma categoria personalizada criada ainda.</span>';
+                    return;
+                }
+                container.innerHTML = state.customCategories.map(cat => `
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-zinc-950 border border-zinc-800 text-[11px] font-medium text-zinc-200">
+                        <span>${escapeHtml(cat)}</span>
+                        <button type="button" data-remove-cat="${escapeHtml(cat)}" class="text-zinc-500 hover:text-rose-400 transition">✕</button>
+                    </span>
+                `).join('');
+                container.querySelectorAll('button[data-remove-cat]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const target = btn.dataset.removeCat;
+                        state.customCategories = state.customCategories.filter(c => c !== target);
+                        if (state.selectedCategory === target) state.selectedCategory = '';
+                        persistState();
+                        renderSettingsCategories();
+                        showToast('Categoria removida.');
+                    });
+                });
+            }
+
+            function renderOrganicCategoryTags() {
+                const container = document.getElementById('organicCategoryTags');
+                const input = document.getElementById('entryInput');
+                if (!container || !input) return;
+                const raw = input.value.trim();
+                const lines = raw.split(/[\n;]+/).map(s => s.trim()).filter(Boolean);
+                const isMulti = lines.length > 1;
+                const allCats = getAllCategoryNames();
+
+                // Se houver múltiplas entradas, mostra lista interativa para clicar e ver/alterar a categoria de cada uma
+                if (isMulti) {
+                    if (state.activePreviewIdx < 0 || state.activePreviewIdx >= lines.length) {
+                        state.activePreviewIdx = 0;
+                    }
+                    const parsedLines = lines.map((line, i) => {
+                        const p = parseEntryText(line, state.selectedIcon, true);
+                        const override = state.multiOverrides[i];
+                        if (p && override) {
+                            p.category = override.category;
+                            p.type = override.type;
+                            if (override.icon) p.icon = override.icon;
+                        }
+                        return { line, parsed: p, idx: i };
+                    });
+                    const active = parsedLines[state.activePreviewIdx];
+                    const activeCat = active?.parsed?.category || '';
+
+                    const itemsHtml = parsedLines.map(({ line, parsed, idx }) => {
+                        const isSel = idx === state.activePreviewIdx;
+                        const catLabel = parsed ? parsed.category : 'Sem valor';
+                        const tagStyle = getCategoryTagStyle(catLabel, isSel);
+                        return `<button type="button" data-preview-idx="${idx}" class="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl border text-left text-[11px] transition ${isSel ? 'bg-zinc-800/90 border-emerald-500/50 text-zinc-100' : 'bg-zinc-950/60 border-zinc-800 text-zinc-400 hover:border-zinc-700'}">
+                            <span class="truncate flex-1">${escapeHtml(parsed ? parsed.description : line)}</span>
+                            <span class="px-2 py-0.5 rounded-full border text-[10px] font-medium shrink-0 ${tagStyle}">${escapeHtml(catLabel)}</span>
+                        </button>`;
+                    }).join('');
+
+                    const catsHtml = allCats.slice(0, 10).map(cat => {
+                        const isAct = activeCat === cat;
+                        return `<button type="button" data-multi-cat="${escapeHtml(cat)}" class="px-2.5 py-1 rounded-full text-[11px] font-medium border transition ${getCategoryTagStyle(cat, isAct)}">${escapeHtml(cat)}</button>`;
+                    }).join('') + `<button type="button" id="openInlineCatBtn" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border border-dashed border-zinc-700 text-zinc-400 hover:text-zinc-200 hover:border-zinc-500 transition">+ Nova categoria</button>`;
+
+                    container.innerHTML = `<div class="w-full space-y-1.5 mb-2 max-h-32 overflow-y-auto pr-0.5">${itemsHtml}</div><div class="w-full flex flex-wrap items-center gap-1.5">${catsHtml}</div>`;
+
+                    container.querySelectorAll('button[data-preview-idx]').forEach(btn => {
+                        btn.addEventListener('click', () => {
+                            state.activePreviewIdx = Number(btn.dataset.previewIdx);
+                            renderOrganicCategoryTags();
+                        });
+                    });
+                    container.querySelectorAll('button[data-multi-cat]').forEach(btn => {
+                        btn.addEventListener('click', () => {
+                            const cat = btn.dataset.multiCat;
+                            const rule = CATEGORY_RULES.find(r => r.category === cat);
+                            state.multiOverrides[state.activePreviewIdx] = {
+                                category: cat,
+                                type: rule ? rule.type : (cat.toLowerCase().includes('invest') ? 'investment' : (cat.toLowerCase().includes('salário') || cat.toLowerCase().includes('renda') ? 'income' : 'expense')),
+                                icon: rule ? rule.icon : ''
+                            };
+                            renderOrganicCategoryTags();
+                        });
+                    });
+                } else {
+                    const text = raw.toLowerCase();
+                    const detected = text ? classifyText(text).category : '';
+                    const matched = text
+                        ? allCats.filter(c => c.toLowerCase().includes(text) || c === detected)
+                        : allCats.slice(0, 6);
+                    const ordered = [...new Set([
+                        ...(state.selectedCategory ? [state.selectedCategory] : []),
+                        ...(detected ? [detected] : []),
+                        ...matched,
+                        ...state.customCategories
+                    ])].slice(0, 10);
+
+                    container.innerHTML = ordered.map(cat => {
+                        const active = state.selectedCategory === cat || (!state.selectedCategory && cat === detected);
+                        const style = getCategoryTagStyle(cat, active);
+                        return `<button type="button" data-org-cat="${escapeHtml(cat)}" class="px-2.5 py-1 rounded-full text-[11px] font-medium border transition ${style}">${escapeHtml(cat)}</button>`;
+                    }).join('') + `<button type="button" id="openInlineCatBtn" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border border-dashed border-zinc-700 text-zinc-400 hover:text-zinc-200 hover:border-zinc-500 transition">+ Nova categoria</button>`;
+
+                    container.querySelectorAll('button[data-org-cat]').forEach(btn => {
+                        btn.addEventListener('click', () => {
+                            const cat = btn.dataset.orgCat;
+                            state.selectedCategory = state.selectedCategory === cat ? '' : cat;
+                            renderOrganicCategoryTags();
+                        });
+                    });
+                }
+
+                const openInlineBtn = document.getElementById('openInlineCatBtn');
+                if (openInlineBtn) {
+                    openInlineBtn.addEventListener('click', () => {
+                        const box = document.getElementById('inlineNewCategoryBox');
+                        box.classList.toggle('hidden');
+                        if (!box.classList.contains('hidden')) {
+                            setTimeout(() => document.getElementById('inlineNewCategoryInput').focus(), 40);
+                        }
+                    });
+                }
+            }
+
+            function addToBackup(item, reason = 'removido') {
+                if (!item || !item.id) return;
+                const copy = { ...item, deletedAt: Date.now(), backupReason: reason };
+                const idx = state.backupEntries.findIndex(b => b.id === item.id);
+                if (idx !== -1) state.backupEntries[idx] = copy;
+                else state.backupEntries.unshift(copy);
+                if (state.backupEntries.length > 500) state.backupEntries.length = 500;
+            }
+
+            function openConfirmModal(title, message, onConfirm) {
+                document.getElementById('confirmTitle').textContent = title;
+                document.getElementById('confirmMessage').textContent = message;
+                confirmCallback = onConfirm;
+                document.getElementById('confirmModal').classList.remove('hidden');
+            }
+
+            function classifyText(text) {
+                const lower = text.toLowerCase();
+                for (const custom of state.customCategories) {
+                    if (custom && lower.includes(custom.toLowerCase())) {
+                        return { type: 'expense', category: custom, icon: '🏷️' };
+                    }
+                }
+                for (const rule of CATEGORY_RULES) {
+                    if (rule.words.some(w => lower.includes(w))) {
+                        return { type: rule.type, category: rule.category, icon: rule.icon };
+                    }
+                }
+                return { type: 'expense', category: 'Outros', icon: '🧾' };
+            }
+
+            function parseEntryText(rawLine, forcedIcon = '', ignoreGlobalCategory = false) {
+                let text = String(rawLine || '').trim();
+                if (!text) return null;
+
+                // Protege ordinais (ex: 13º, 2ª, 1°)
+                const ordinalTokens = [];
+                text = text.replace(/\b(\d+\s*[ºª°])/gi, (m) => {
+                    const key = `__ORD_${ordinalTokens.length}__`;
+                    ordinalTokens.push(m);
+                    return key;
+                });
+
+                // Extrai data (dd/mm ou dd/mm/aaaa)
+                let dateStr = getTodayISO();
+                const dateMatch = text.match(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/);
+                if (dateMatch) {
+                    const day = String(Math.min(31, Math.max(1, parseInt(dateMatch[1], 10)))).padStart(2, '0');
+                    const month = String(Math.min(12, Math.max(1, parseInt(dateMatch[2], 10)))).padStart(2, '0');
+                    let year = state.year;
+                    if (dateMatch[3]) {
+                        year = dateMatch[3].length === 2 ? 2000 + parseInt(dateMatch[3], 10) : parseInt(dateMatch[3], 10);
+                    }
+                    dateStr = `${year}-${month}-${day}`;
+                    text = text.replace(dateMatch[0], ' ');
+                }
+
+                // Normaliza espaço após vírgula em valores (ex: 100, 00 -> 100,00)
+                text = text.replace(/(\d+),\s+(\d{1,2})\b/g, '$1,$2');
+
+                // Extrai valor monetário
+                const valMatches = [...text.matchAll(/(?:r\$\s*)?(\d{1,3}(?:\.\d{3})*,\d{1,2}|\d+,\d{1,2}|\d+\.\d{1,2}|\d+)/gi)];
+                if (!valMatches.length) return null;
+                const lastMatch = valMatches[valMatches.length - 1];
+                let numStr = lastMatch[1];
+                if (numStr.includes(',')) numStr = numStr.replace(/\./g, '').replace(',', '.');
+                const value = parseFloat(numStr);
+                if (!Number.isFinite(value) || value <= 0) return null;
+
+                let desc = text.replace(lastMatch[0], ' ').replace(/\br\$\b/gi, ' ').replace(/\s+/g, ' ').trim();
+                ordinalTokens.forEach((tok, i) => { desc = desc.replace(`__ORD_${i}__`, tok); });
+                desc = desc.replace(/^[-–—:,\s]+|[-–—:,\s]+$/g, '').trim() || 'Lançamento';
+
+                let cls = classifyText(desc);
+                const chosen = !ignoreGlobalCategory && CATEGORY_RULES.find(r => r.category === state.selectedCategory);
+                if (chosen) cls = { type: chosen.type, category: chosen.category, icon: chosen.icon };
+                const isFuture = dateStr > getTodayISO();
+
+                return sanitizeEntry({
+                    id: genId(),
+                    description: desc.charAt(0).toUpperCase() + desc.slice(1),
+                    value,
+                    date: dateStr,
+                    category: (!ignoreGlobalCategory && state.selectedCategory) ? state.selectedCategory : cls.category,
+                    icon: forcedIcon || cls.icon,
+                    type: cls.type,
+                    isFuture,
+                    updatedAt: Date.now()
+                });
+            }
+
+            async function parseMultipleWithOptionalGemini(rawText, forcedIcon) {
+                const lines = String(rawText || '')
+                    .split(/[\n;]+/)
+                    .map(s => s.trim())
+                    .filter(Boolean);
+
+                const isMulti = lines.length > 1;
+                const localResults = [];
+                let ignored = 0;
+                for (let i = 0; i < lines.length; i++) {
+                    const parsed = parseEntryText(lines[i], forcedIcon, isMulti);
+                    if (parsed) {
+                        const ov = state.multiOverrides[i];
+                        if (ov) {
+                            parsed.category = ov.category;
+                            parsed.type = ov.type;
+                            if (!forcedIcon && ov.icon) parsed.icon = ov.icon;
+                        }
+                        localResults.push(parsed);
+                    } else {
+                        ignored++;
+                    }
+                }
+                return { items: localResults, ignored };
+            }
+
+            function getMonthEntries(year, month) {
+                const prefix = `${year}-${String(month + 1).padStart(2, '0')}-`;
+                return state.entries.filter(e => e.date && e.date.startsWith(prefix));
+            }
+
+            function getCarryOverBalance(year, month) {
+                if (!state.settings.cumulativeBalance) return 0;
+                const cutoff = `${year}-${String(month + 1).padStart(2, '0')}-01`;
+                let bal = 0;
+                const today = getTodayISO();
+                for (const e of state.entries) {
+                    if (!e.date || e.date >= cutoff) continue;
+                    if (e.isFuture && e.date > today) continue;
+                    if (e.type === 'income') bal += e.value;
+                    else bal -= e.value;
+                }
+                return bal;
+            }
+
+            function computeTotals() {
+                const monthItems = getMonthEntries(state.year, state.month);
+                let income = 0, expense = 0, investment = 0;
+                let futureIncome = 0, futureExpense = 0, futureInvestment = 0;
+                const today = getTodayISO();
+
+                for (const e of monthItems) {
+                    if (e.isFuture && e.date > today) {
+                        if (e.type === 'income') futureIncome += e.value;
+                        else if (e.type === 'investment') futureInvestment += e.value;
+                        else futureExpense += e.value;
+                    } else {
+                        if (e.type === 'income') income += e.value;
+                        else if (e.type === 'investment') investment += e.value;
+                        else expense += e.value;
+                    }
+                }
+                const carry = getCarryOverBalance(state.year, state.month);
+                const balance = carry + income - expense - investment;
+                const projected = balance + futureIncome - futureExpense - futureInvestment;
+                return { income, expense, investment, balance, projected, monthItems, carry };
+            }
+
+            function renderSummary() {
+                const t = computeTotals();
+                document.getElementById('cardIncome').textContent = formatCurrency(t.income);
+                document.getElementById('cardExpense').textContent = formatCurrency(t.expense);
+                document.getElementById('cardInvestment').textContent = formatCurrency(t.investment);
+                const balEl = document.getElementById('cardBalance');
+                balEl.textContent = formatCurrency(t.balance);
+                balEl.className = `text-base sm:text-lg font-extrabold tracking-tight ${t.balance < 0 ? 'text-rose-400' : 'text-zinc-100'}`;
+                document.getElementById('cardProjected').textContent = `Projetado: ${formatCurrency(t.projected)}`;
+            }
+
+            function buildDonutSvg(income, expense, investment, size = 104, stroke = 8) {
+                const total = income + expense + investment;
+                const r = (size - stroke) / 2;
+                const c = 2 * Math.PI * r;
+                if (total <= 0) {
+                    return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" class="shrink-0">
+                        <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="#27272a" stroke-width="${stroke}" />
+                    </svg>`;
+                }
+                const segs = [
+                    { val: income, color: '#34d399' },
+                    { val: expense, color: '#fb7185' },
+                    { val: investment, color: '#38bdf8' }
+                ].filter(s => s.val > 0);
+                let offset = 0;
+                const circles = segs.map(s => {
+                    const len = (s.val / total) * c;
+                    const el = `<circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${s.color}" stroke-width="${stroke}" stroke-linecap="round" stroke-dasharray="${Math.max(1, len - 2)} ${c}" stroke-dashoffset="${-offset}" transform="rotate(-90 ${size/2} ${size/2})"/>`;
+                    offset += len;
+                    return el;
+                }).join('');
+                return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" class="shrink-0">
+                    <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="#27272a" stroke-width="${stroke}" />
+                    ${circles}
+                </svg>`;
+            }
+
+            function renderChartPreview() {
+                const t = computeTotals();
+                const el = document.getElementById('chartPreview');
+                const total = t.income + t.expense + t.investment;
+                const pct = (v) => total > 0 ? `${Math.round((v / total) * 100)}%` : '0%';
+                el.innerHTML = `
+                    <div class="relative flex items-center justify-center shrink-0">
+                        ${buildDonutSvg(t.income, t.expense, t.investment, 96, 7)}
+                        <div class="absolute text-center">
+                            <div class="text-[9px] text-zinc-500 uppercase font-semibold">Saldo</div>
+                            <div class="text-[11px] font-bold ${t.balance < 0 ? 'text-rose-400' : 'text-zinc-100'}">${t.balance < 0 ? '-' : ''}${Math.abs(t.balance).toLocaleString('pt-BR', { maximumFractionDigits: 0 })}</div>
+                        </div>
+                    </div>
+                    <div class="flex-1 min-w-0 space-y-2">
+                        <div class="flex items-center justify-between text-xs"><span class="flex items-center gap-1.5 text-zinc-300"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>Ganhos</span><span class="font-bold text-emerald-400">${pct(t.income)}</span></div>
+                        <div class="flex items-center justify-between text-xs"><span class="flex items-center gap-1.5 text-zinc-300"><span class="w-2 h-2 rounded-full bg-rose-400"></span>Despesas</span><span class="font-bold text-rose-400">${pct(t.expense)}</span></div>
+                        <div class="flex items-center justify-between text-xs"><span class="flex items-center gap-1.5 text-zinc-300"><span class="w-2 h-2 rounded-full bg-sky-400"></span>Investimentos</span><span class="font-bold text-sky-400">${pct(t.investment)}</span></div>
+                    </div>
+                `;
+            }
+
+            function renderChartModal() {
+                const body = document.getElementById('chartModalBody');
+                const t = computeTotals();
+                const committed = t.income > 0 ? Math.min(999, Math.round((t.expense / t.income) * 100)) : 0;
+                const savedRate = t.income > 0 ? Math.round((t.investment / t.income) * 100) : 0;
+
+                const catMap = {};
+                for (const e of t.monthItems) {
+                    if (e.type === 'expense') catMap[e.category] = (catMap[e.category] || 0) + e.value;
+                }
+                const topCats = Object.entries(catMap).sort((a, b) => b[1] - a[1]).slice(0, 6);
+
+                body.innerHTML = `
+                    <div class="flex flex-col sm:flex-row items-center gap-5 p-4 rounded-2xl bg-zinc-950/70 border border-zinc-800">
+                        <div class="relative flex items-center justify-center">
+                            ${buildDonutSvg(t.income, t.expense, t.investment, 148, 9)}
+                            <div class="absolute text-center">
+                                <div class="text-[10px] text-zinc-500 uppercase font-semibold">Saldo</div>
+                                <div class="text-sm font-extrabold ${t.balance < 0 ? 'text-rose-400' : 'text-zinc-100'}">${formatCurrency(t.balance)}</div>
+                            </div>
+                        </div>
+                        <div class="flex-1 w-full space-y-2.5 text-xs">
+                            <div class="flex justify-between"><span class="text-zinc-400">Ganhos</span><span class="font-bold text-emerald-400">${formatCurrency(t.income)}</span></div>
+                            <div class="flex justify-between"><span class="text-zinc-400">Despesas</span><span class="font-bold text-rose-400">${formatCurrency(t.expense)}</span></div>
+                            <div class="flex justify-between"><span class="text-zinc-400">Investimentos</span><span class="font-bold text-sky-400">${formatCurrency(t.investment)}</span></div>
+                            <div class="pt-2 border-t border-zinc-800 flex justify-between"><span class="text-zinc-400">Comprometimento</span><span class="font-bold text-zinc-200">${committed}%</span></div>
+                            <div class="flex justify-between"><span class="text-zinc-400">Taxa de investimento</span><span class="font-bold text-sky-400">${savedRate}%</span></div>
+                        </div>
+                    </div>
+                    <div>
+                        <h4 class="text-xs font-bold text-zinc-400 uppercase tracking-wider mb-2">Maiores Despesas por Categoria</h4>
+                        ${topCats.length ? topCats.map(([cat, val]) => {
+                            const w = t.expense > 0 ? Math.max(4, Math.round((val / t.expense) * 100)) : 0;
+                            const color = getCategoryColor(cat);
+                            return `<div class="mb-2.5">
+                                <div class="flex justify-between text-xs mb-1"><span class="flex items-center gap-1.5 text-zinc-200"><span class="w-2 h-2 rounded-full shrink-0" style="background-color:${color}"></span>${escapeHtml(cat)}</span><span class="text-zinc-400">${formatCurrency(val)} (${w}%)</span></div>
+                                <div class="h-1.5 rounded-full bg-zinc-800 overflow-hidden"><div class="h-full rounded-full" style="width:${w}%; background-color:${color}"></div></div>
+                            </div>`;
+                        }).join('') : '<p class="text-xs text-zinc-500">Nenhuma despesa neste mês.</p>'}
+                    </div>
+                `;
+            }
+
+            function renderFilterDropdown() {
+                const menu = document.getElementById('filterDropdownMenu');
+                const label = document.getElementById('filterDropdownLabel');
+                const current = FILTER_OPTIONS.find(o => o.value === state.filter) || FILTER_OPTIONS[0];
+                label.textContent = current.label;
+                menu.innerHTML = FILTER_OPTIONS.map(o => `
+                    <button data-filter="${o.value}" type="button" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition ${state.filter === o.value ? 'bg-zinc-800 text-emerald-400 font-bold' : 'text-zinc-200 hover:bg-zinc-800'}">
+                        <span>${o.label}</span>
+                        ${state.filter === o.value ? '<span>✓</span>' : ''}
+                    </button>
+                `).join('');
+                menu.querySelectorAll('button[data-filter]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        state.filter = btn.dataset.filter;
+                        menu.classList.add('hidden');
+                        renderFilterDropdown();
+                        renderHistory();
+                    });
+                });
+            }
+
+            function renderHistory() {
+                const list = document.getElementById('historyList');
+                let items = getMonthEntries(state.year, state.month);
+                if (state.filter === 'future') items = items.filter(e => e.isFuture);
+                else if (state.filter !== 'all') items = items.filter(e => e.type === state.filter);
+                if (state.search.trim()) {
+                    const q = state.search.trim().toLowerCase();
+                    items = items.filter(e => e.description.toLowerCase().includes(q) || e.category.toLowerCase().includes(q));
+                }
+                items = [...items].sort((a, b) => b.date.localeCompare(a.date) || (b.updatedAt - a.updatedAt));
+
+                if (!items.length) {
+                    list.innerHTML = '<div class="py-10 text-center rounded-2xl bg-zinc-900/40 border border-dashed border-zinc-800 text-xs text-zinc-500">Nenhum lançamento encontrado.</div>';
+                    return;
+                }
+
+                list.innerHTML = items.map(e => {
+                    const valColor = e.type === 'income' ? 'text-emerald-400' : (e.type === 'investment' ? 'text-sky-400' : 'text-rose-400');
+                    const sign = e.type === 'income' ? '+' : '-';
+                    return `<div class="p-3 rounded-2xl bg-zinc-900/90 border border-zinc-800/90 flex items-center justify-between gap-2.5">
+                        <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                            <span class="w-9 h-9 rounded-xl bg-zinc-800/80 flex items-center justify-center text-base shrink-0">${escapeHtml(e.icon || '🧾')}</span>
+                            <div class="min-w-0 flex-1">
+                                <div class="text-sm font-semibold text-zinc-100 truncate">${escapeHtml(e.description)}</div>
+                                <div class="text-[11px] text-zinc-400 flex items-center gap-1.5 flex-wrap">
+                                    <span>${formatDateBR(e.date)}</span>
+                                    <span>·</span>
+                                    <span class="truncate">${escapeHtml(e.category)}</span>
+                                    ${e.isFuture ? '<span class="px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-400 text-[10px] font-bold">Futuro</span>' : ''}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <span class="text-xs sm:text-sm font-extrabold ${valColor}">${sign}${formatCurrency(e.value)}</span>
+                            ${e.isFuture ? `<button data-action="confirm" data-id="${escapeHtml(e.id)}" type="button" title="Efetivar hoje" class="w-7 h-7 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 text-xs font-bold flex items-center justify-center">✓</button>` : ''}
+                            <button data-action="edit" data-id="${escapeHtml(e.id)}" type="button" title="Editar" class="w-7 h-7 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs flex items-center justify-center">✎</button>
+                            <button data-action="delete" data-id="${escapeHtml(e.id)}" type="button" title="Remover" class="w-7 h-7 rounded-lg bg-zinc-800 hover:bg-rose-500/20 text-zinc-400 hover:text-rose-400 text-xs flex items-center justify-center">✕</button>
+                        </div>
+                    </div>`;
+                }).join('');
+            }
+
+            function renderBackupModal() {
+                const body = document.getElementById('backupListBody');
+                if (!body) return;
+                if (!state.backupEntries.length) {
+                    body.innerHTML = '<div class="py-10 text-center text-sm text-zinc-500">Nenhum item no histórico de backup.</div>';
+                    return;
+                }
+                body.innerHTML = state.backupEntries.map(item => `
+                    <div class="p-3 rounded-2xl bg-zinc-950/70 border border-zinc-800 flex items-center justify-between gap-2">
+                        <div class="min-w-0 flex-1">
+                            <div class="text-sm font-medium text-zinc-100 truncate">${escapeHtml(item.icon || '🧾')} ${escapeHtml(item.description)}</div>
+                            <div class="text-[11px] text-zinc-400">${formatDateBR(item.date)} · ${escapeHtml(item.category || 'Outros')}</div>
+                        </div>
+                        <button type="button" data-restore-id="${escapeHtml(item.id)}" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 text-[11px] font-bold transition shrink-0">Restaurar</button>
+                    </div>
+                `).join('');
+                body.querySelectorAll('button[data-restore-id]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const id = btn.dataset.restoreId;
+                        const idx = state.backupEntries.findIndex(b => b.id === id);
+                        if (idx === -1) return;
+                        const [item] = state.backupEntries.splice(idx, 1);
+                        const { deletedAt, backupReason, ...rest } = item;
+                        if (!state.entries.some(e => e.id === rest.id)) {
+                            state.entries.push({ ...rest, updatedAt: Date.now() });
+                        }
+                        persistState();
+                        renderAll();
+                        renderBackupModal();
+                        showToast('Item restaurado!');
+                    });
+                });
+            }
+
+            function renderCarousel() {
+                const carousel = document.getElementById('monthCarousel');
+                const yearEl = document.getElementById('carouselYear');
+                if (!carousel || !yearEl) return;
+                yearEl.textContent = String(state.year);
+
+                const offsets = [-1, 0, 1];
+                carousel.innerHTML = offsets.map(offset => {
+                    const d = new Date(state.year, state.month + offset, 1);
+                    const y = d.getFullYear();
+                    const m = d.getMonth();
+                    const isActive = offset === 0;
+                    return `<button type="button" data-year="${y}" data-month="${m}" class="px-2.5 py-1 rounded-xl text-xs font-bold transition ${isActive ? 'bg-zinc-800 text-zinc-100 border border-zinc-700 shadow-sm' : 'text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900'}">${MONTHS_SHORT[m]}</button>`;
+                }).join('');
+
+                carousel.querySelectorAll('button[data-month]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        state.year = Number(btn.dataset.year);
+                        state.month = Number(btn.dataset.month);
+                        renderAll();
+                    });
+                });
+            }
+
+            function renderAll() {
+                renderCarousel();
+                renderSummary();
+                renderChartPreview();
+                renderFilterDropdown();
+                renderHistory();
+                if (!document.getElementById('chartModal').classList.contains('hidden')) renderChartModal();
+            }
+
+            function saveCsv(filename, data) {
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(new Blob([data], { type: 'text/csv;charset=utf-8;' }));
+                a.download = filename;
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+            }
+
+            function initEvents() {
+                document.getElementById('prevMonthBtn').addEventListener('click', () => {
+                    const d = new Date(state.year, state.month - 1, 1);
+                    state.year = d.getFullYear();
+                    state.month = d.getMonth();
+                    renderAll();
+                });
+                document.getElementById('nextMonthBtn').addEventListener('click', () => {
+                    const d = new Date(state.year, state.month + 1, 1);
+                    state.year = d.getFullYear();
+                    state.month = d.getMonth();
+                    renderAll();
+                });
+
+                const menuBtn = document.getElementById('menuBtn');
+                const menuDrop = document.getElementById('menuDrop');
+                menuBtn.addEventListener('click', (e) => { e.stopPropagation(); menuDrop.classList.toggle('hidden'); });
+                document.addEventListener('click', () => {
+                    menuDrop.classList.add('hidden');
+                    document.getElementById('filterDropdownMenu').classList.add('hidden');
+                    document.getElementById('emojiPicker').classList.add('hidden');
+                });
+
+                document.getElementById('filterDropdownBtn').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    document.getElementById('filterDropdownMenu').classList.toggle('hidden');
+                });
+
+                document.getElementById('searchInput').addEventListener('input', (e) => {
+                    state.search = e.target.value;
+                    renderHistory();
+                });
+
+                // Menu ações
+                document.getElementById('menuProfileBtn').addEventListener('click', () => {
+                    menuDrop.classList.add('hidden');
+                    document.getElementById('authModal').classList.remove('hidden');
+                });
+                document.getElementById('menuSettingsBtn').addEventListener('click', () => {
+                    menuDrop.classList.add('hidden');
+                    document.getElementById('cumulativeToggle').checked = state.settings.cumulativeBalance;
+                    renderSettingsCategories();
+                    document.getElementById('settingsModal').classList.remove('hidden');
+                });
+                document.getElementById('settingsAddCategoryBtn').addEventListener('click', () => {
+                    const inp = document.getElementById('settingsNewCategoryInput');
+                    const created = addCustomCategory(inp.value);
+                    if (!created) return;
+                    inp.value = '';
+                    renderSettingsCategories();
+                    showToast(`Categoria "${created}" salva.`);
+                });
+                document.getElementById('settingsNewCategoryInput').addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        document.getElementById('settingsAddCategoryBtn').click();
+                    }
+                });
+                document.getElementById('cumulativeToggle').addEventListener('change', (e) => {
+                    state.settings.cumulativeBalance = e.target.checked;
+                    persistState();
+                    renderAll();
+                    showToast(e.target.checked ? 'Saldo acumulativo ativado.' : 'Saldo zerará a cada mês.');
+                });
+                document.getElementById('menuBackupBtn').addEventListener('click', () => {
+                    menuDrop.classList.add('hidden');
+                    renderBackupModal();
+                    const bm = document.getElementById('backupModal');
+                    if (bm) bm.classList.remove('hidden');
+                });
+                const restoreAllBtn = document.getElementById('restoreAllBackupBtn');
+                if (restoreAllBtn) {
+                    restoreAllBtn.addEventListener('click', () => {
+                        let count = 0;
+                        for (const b of state.backupEntries) {
+                            if (!state.entries.some(e => e.id === b.id)) {
+                                const { deletedAt, backupReason, ...rest } = b;
+                                state.entries.push({ ...rest, updatedAt: Date.now() });
+                                count++;
+                            }
+                        }
+                        state.backupEntries = [];
+                        persistState();
+                        renderAll();
+                        renderBackupModal();
+                        showToast(count ? `${count} item(ns) restaurado(s)!` : 'Todos já estavam restaurados.');
+                    });
+                }
+                document.getElementById('menuCsvBtn').addEventListener('click', () => {
+                    menuDrop.classList.add('hidden');
+                    const rows = [['Data', 'Descrição', 'Categoria', 'Tipo', 'Valor', 'Status']];
+                    for (const e of state.entries) {
+                        rows.push([e.date, `"${e.description.replace(/"/g, '""')}"`, e.category, e.type, e.value.toFixed(2), e.isFuture ? 'Futuro' : 'Efetivado']);
+                    }
+                    const csv = '\ufeff' + rows.map(r => r.join(',')).join('\n');
+                    saveCsv(`granatexto_${getTodayISO()}.csv`, csv);
+                });
+                document.getElementById('menuClearBtn').addEventListener('click', () => {
+                    menuDrop.classList.add('hidden');
+                    openConfirmModal('Limpar lista atual?', 'Seus lançamentos serão movidos para o Backup / Histórico e poderão ser restaurados a qualquer momento.', () => {
+                        for (const item of state.entries) addToBackup(item, 'limpeza');
+                        state.entries = [];
+                        persistState();
+                        renderAll();
+                        showToast('Itens movidos para o Backup / Histórico.');
+                    });
+                });
+
+                // Ações dos itens no Histórico (Efetivar / Editar / Remover)
+                document.getElementById('historyList').addEventListener('click', (e) => {
+                    const btn = e.target.closest('button[data-action]');
+                    if (!btn) return;
+                    const idx = state.entries.findIndex(item => item.id === btn.dataset.id);
+                    if (idx === -1) return;
+
+                    if (btn.dataset.action === 'confirm') {
+                        const today = getTodayISO();
+                        state.entries[idx].date = today;
+                        state.entries[idx].isFuture = false;
+                        state.entries[idx].updatedAt = Date.now();
+                        const [y, m] = today.split('-').map(Number);
+                        state.year = y;
+                        state.month = m - 1;
+                        persistState();
+                        renderAll();
+                        showToast('Lançamento efetivado na data de hoje!');
+                    } else if (btn.dataset.action === 'edit') {
+                        const item = state.entries[idx];
+                        state.editingId = item.id;
+                        state.selectedIcon = item.icon || '🧾';
+                        state.selectedCategory = item.category || '';
+                        document.getElementById('entryIconSelected').textContent = state.selectedIcon;
+                        const entryInput = document.getElementById('entryInput');
+                        entryInput.value = `${item.description} ${formatDateBR(item.date).slice(0, 5)} ${item.value.toFixed(2).replace('.', ',')}`;
+                        entryInput.style.height = 'auto';
+                        entryInput.style.height = `${Math.min(128, entryInput.scrollHeight)}px`;
+                        document.getElementById('inlineNewCategoryBox').classList.add('hidden');
+                        document.getElementById('submitEntryBtn').textContent = 'Salvar';
+                        renderOrganicCategoryTags();
+                        document.getElementById('entryModal').classList.remove('hidden');
+                        setTimeout(() => entryInput.focus(), 60);
+                    } else if (btn.dataset.action === 'delete') {
+                        const [removed] = state.entries.splice(idx, 1);
+                        addToBackup(removed, 'excluido');
+                        persistState();
+                        renderAll();
+                        showToast('Movido para o Backup / Histórico.');
+                    }
+                });
+
+                // Cards clicáveis
+                document.querySelectorAll('.summary-card').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const type = btn.dataset.card;
+                        const t = computeTotals();
+                        const labels = { income: 'Ganhos', expense: 'Despesas', investment: 'Investimentos', balance: 'Resumo do Mês' };
+                        document.getElementById('cardDetailsTitle').textContent = labels[type] || 'Detalhes';
+                        const list = type === 'balance' ? t.monthItems : t.monthItems.filter(e => e.type === type);
+                        document.getElementById('cardDetailsBody').innerHTML = list.length
+                            ? list.map(e => `<div class="p-3 rounded-2xl bg-zinc-950/70 border border-zinc-800 flex items-center justify-between gap-2">
+                                <div class="min-w-0"><div class="text-sm font-medium text-zinc-100 truncate">${escapeHtml(e.icon)} ${escapeHtml(e.description)}</div><div class="text-[11px] text-zinc-400">${formatDateBR(e.date)} · ${escapeHtml(e.category)}${e.isFuture ? ' · Futuro' : ''}</div></div>
+                                <div class="text-xs font-bold ${e.type === 'income' ? 'text-emerald-400' : (e.type === 'investment' ? 'text-sky-400' : 'text-rose-400')}">${formatCurrency(e.value)}</div>
+                            </div>`).join('')
+                            : '<div class="py-8 text-center text-xs text-zinc-500">Nenhum item neste card.</div>';
+                        document.getElementById('cardDetailsModal').classList.remove('hidden');
+                    });
+                });
+
+                // Gráfico
+                document.getElementById('chartCard').addEventListener('click', () => {
+                    renderChartModal();
+                    document.getElementById('chartModal').classList.remove('hidden');
+                });
+
+                // FAB e Modal de Inserção
+                const entryModal = document.getElementById('entryModal');
+                const entryInput = document.getElementById('entryInput');
+                const submitBtn = document.getElementById('submitEntryBtn');
+
+                document.getElementById('fabBtn').addEventListener('click', () => {
+                    state.editingId = null;
+                    state.selectedIcon = '';
+                    state.selectedCategory = '';
+                    state.multiOverrides = {};
+                    state.activePreviewIdx = -1;
+                    entryInput.value = '';
+                    entryInput.style.height = 'auto';
+                    document.getElementById('entryIconSelected').textContent = '▾';
+                    document.getElementById('inlineNewCategoryBox').classList.add('hidden');
+                    document.getElementById('submitEntryBtn').textContent = 'Adicionar';
+                    renderOrganicCategoryTags();
+                    entryModal.classList.remove('hidden');
+                    setTimeout(() => entryInput.focus(), 60);
+                });
+                entryInput.addEventListener('input', () => {
+                    entryInput.style.height = 'auto';
+                    entryInput.style.height = `${Math.min(128, entryInput.scrollHeight)}px`;
+                    renderOrganicCategoryTags();
+                });
+                document.getElementById('inlineNewCategorySaveBtn').addEventListener('click', () => {
+                    const inp = document.getElementById('inlineNewCategoryInput');
+                    const created = addCustomCategory(inp.value);
+                    if (!created) return;
+                    state.selectedCategory = created;
+                    inp.value = '';
+                    document.getElementById('inlineNewCategoryBox').classList.add('hidden');
+                    renderOrganicCategoryTags();
+                    showToast(`Categoria "${created}" criada.`);
+                });
+                document.getElementById('inlineNewCategoryInput').addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        document.getElementById('inlineNewCategorySaveBtn').click();
+                    }
+                });
+                const closeEntry = () => entryModal.classList.add('hidden');
+                document.getElementById('closeEntryModalBtn').addEventListener('click', closeEntry);
+                document.getElementById('cancelEntryBtn').addEventListener('click', closeEntry);
+
+                // Seletor de Emoji
+                const emojiGrid = document.getElementById('emojiGrid');
+                emojiGrid.innerHTML = EMOJIS.map(em => `<button type="button" data-emoji="${em}" class="h-8 rounded-lg hover:bg-zinc-800 text-base flex items-center justify-center">${em}</button>`).join('');
+                document.getElementById('entryIconBtn').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    document.getElementById('emojiPicker').classList.toggle('hidden');
+                });
+                document.getElementById('emojiPicker').addEventListener('click', (e) => e.stopPropagation());
+                emojiGrid.addEventListener('click', (e) => {
+                    const btn = e.target.closest('button[data-emoji]');
+                    if (!btn) return;
+                    state.selectedIcon = btn.dataset.emoji;
+                    document.getElementById('entryIconSelected').textContent = state.selectedIcon;
+                    document.getElementById('emojiPicker').classList.add('hidden');
+                });
+                document.getElementById('customEmojiInput').addEventListener('input', (e) => {
+                    const val = e.target.value.trim();
+                    if (val) {
+                        state.selectedIcon = val;
+                        document.getElementById('entryIconSelected').textContent = val;
+                    }
+                });
+
+                async function handleInsert() {
+                    const raw = entryInput.value.trim();
+                    if (!raw) return;
+                    submitBtn.disabled = true;
+                    submitBtn.textContent = 'Processando...';
+                    try {
+                        const { items, ignored } = await parseMultipleWithOptionalGemini(raw, state.selectedIcon);
+                        if (!items.length) {
+                            showToast('Nenhum valor válido encontrado.');
+                            return;
+                        }
+                        if (state.editingId) {
+                            const editIdx = state.entries.findIndex(e => e.id === state.editingId);
+                            if (editIdx !== -1) {
+                                state.entries[editIdx] = {
+                                    ...items[0],
+                                    id: state.editingId,
+                                    updatedAt: Date.now()
+                                };
+                            }
+                            state.editingId = null;
+                            persistState();
+                            renderAll();
+                            entryInput.value = '';
+                            closeEntry();
+                            showToast('Lançamento atualizado!');
+                            return;
+                        }
+                        state.entries.push(...items);
+                        persistState();
+                        renderAll();
+                        entryInput.value = '';
+                        closeEntry();
+                        showToast(ignored ? `${items.length} adicionado(s), ${ignored} ignorado(s).` : `${items.length} lançamento(s) adicionado(s)!`);
+                    } finally {
+                        submitBtn.disabled = false;
+                        submitBtn.textContent = state.editingId ? 'Salvar' : 'Adicionar';
+                    }
+                }
+                submitBtn.addEventListener('click', handleInsert);
+                entryInput.addEventListener('keydown', (e) => {
+                    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') handleInsert();
+                });
+
+                // Gemini Modal
+                document.getElementById('geminiBtn').addEventListener('click', () => {
+                    document.getElementById('geminiModal').classList.remove('hidden');
+                });
+
+                // Fechamento dos demais modais
+                [
+                    ['closeChartModalBtn', 'chartModal'],
+                    ['closeCardDetailsBtn', 'cardDetailsModal'],
+                    ['closeGeminiModalBtn', 'geminiModal'],
+                    ['closeSettingsModalBtn', 'settingsModal'],
+                    ['closeBackupModalBtn', 'backupModal'],
+                    ['closeAuthModalBtn', 'authModal']
+                ].forEach(([btnId, modalId]) => {
+                    const closeBtn = document.getElementById(btnId);
+                    const modalEl = document.getElementById(modalId);
+                    if (closeBtn && modalEl) {
+                        closeBtn.addEventListener('click', () => {
+                            modalEl.classList.add('hidden');
+                        });
+                    }
+                });
+
+                // Confirmação
+                document.getElementById('confirmCancelBtn').addEventListener('click', () => {
+                    confirmCallback = null;
+                    document.getElementById('confirmModal').classList.add('hidden');
+                });
+                document.getElementById('confirmOkBtn').addEventListener('click', () => {
+                    const cb = confirmCallback;
+                    confirmCallback = null;
+                    document.getElementById('confirmModal').classList.add('hidden');
+                    if (typeof cb === 'function') cb();
+                });
+
+                // Login/sincronização: ainda sem serviço de nuvem configurado
+                const semNuvem = (e) => { e.preventDefault(); showToast('Sincronização na nuvem ainda não configurada.'); };
+                document.getElementById('authEmailForm').addEventListener('submit', semNuvem);
+                ['authGoogleBtn', 'authFacebookBtn', 'authAppleBtn'].forEach(id => document.getElementById(id).addEventListener('click', semNuvem));
+                document.getElementById('authToggleModeBtn').addEventListener('click', (e) => {
+                    state.authMode = state.authMode === 'login' ? 'register' : 'login';
+                    const reg = state.authMode === 'register';
+                    document.getElementById('authSubmitBtn').textContent = reg ? 'Criar conta' : 'Entrar';
+                    e.currentTarget.textContent = reg ? 'Já tem conta? Entrar' : 'Não tem conta? Criar conta';
+                });
+            }
+
+            loadLocalState();
+            initEvents();
+            renderAll();
+        })();
+    </script>
+</body>
+</html>

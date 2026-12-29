@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-yqtuTJurgsbRNMs4E7gO86oNNhr62LpwCnqaN+YCxIU='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-+p9GoiClBGDOyauf++exp/0Jd3ELqk4F6j0zH/wupgU='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>GranaTexto</title>
@@ -122,7 +122,7 @@ button,summary,select{touch-action:manipulation}
 
 <dialog id="entryDlg">
   <div class="row"><h3 id="entryTitle"></h3><button type="button" data-close aria-label="Fechar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-  <textarea id="text" rows="3" maxlength="5000" placeholder="Ex: Almoço 01/01 25,00"></textarea>
+  <textarea id="text" rows="3" maxlength="5000" autocapitalize="sentences" placeholder="Ex: Almoço 01/01 25,00"></textarea>
   <div class="mut" id="hint">Digite um item ou vários itens separados por ;</div>
   <div id="seriesInfo" class="mut" hidden></div>
   <div class="modes" role="group" aria-label="Tipo"><button type="button" data-type="income">Ganho</button><button type="button" data-type="expense">Despesa</button><button type="button" data-type="investment">Investimento</button></div>
@@ -134,7 +134,7 @@ button,summary,select{touch-action:manipulation}
   <div id="preview" class="mut"></div>
   <div id="chips" class="chips"></div>
   <div class="row" id="catRow">
-    <input id="newCat" class="grow" maxlength="40" placeholder="Nova categoria">
+    <input id="newCat" autocapitalize="sentences" class="grow" maxlength="40" placeholder="Nova categoria">
     <button type="button" id="newCatBtn">Criar</button>
   </div>
   <details id="emojiBox"><summary id="emojiSel">Ícone ▾</summary>
@@ -173,8 +173,8 @@ button,summary,select{touch-action:manipulation}
 </dialog>
 
 <dialog id="saldoDlg" aria-labelledby="saldoTitle">
-  <h3 id="saldoTitle">Corrigir saldo</h3>
-  <div class="mut">Informe o saldo real. A diferença entra como um lançamento de correção.</div>
+  <h3 id="saldoTitle">Ajustar saldo</h3>
+  <div class="mut">Informe o saldo real. A diferença entra como um lançamento de ajuste.</div>
   <input id="saldoInput" inputmode="decimal" autocomplete="off" aria-label="Saldo real" style="width:100%">
   <div class="row"><button type="button" data-close>Cancelar</button><button type="button" id="saldoSave" class="primary">Salvar</button></div>
 </dialog>
@@ -308,16 +308,18 @@ function timeOf(e) {
   const d = new Date(made > 1e12 ? made : Number(e.updatedAt) || Date.now());
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
+const capital = s => /^\p{Ll}\p{Lu}/u.test(s) ? s : s.charAt(0).toUpperCase() + s.slice(1);
 function clean(e) {
   const value = Math.round(Number(e?.value) * 100) / 100;
   if (!(value > 0)) return null;
   return {
     id: String(e.id || newId()),
-    description: String(e.description || 'Lançamento').slice(0, 140),
+    // lançamentos antigos de "correção" passam a se chamar "ajuste"
+    description: e.adjust && e.description === 'Correção de saldo' ? 'Ajuste de saldo' : capital(String(e.description || 'Lançamento').trim()).slice(0, 140),
     value,
     date: /^\d{4}-\d{2}-\d{2}$/.test(e.date) ? e.date : today(),
     time: isTime(e.time) ? e.time : timeOf(e || {}),
-    category: reserved(String(e.category)) ? 'Outros' : String(e.category || 'Outros').slice(0, 40),
+    category: reserved(String(e.category)) ? 'Outros' : e.adjust && e.category === 'Ajuste de saldo' ? 'Ajuste' : String(e.category || 'Outros').slice(0, 40),
     icon: String(e.icon || '🧾').slice(0, 16),
     type: TYPES[e.type] ? e.type : 'expense',
     updatedAt: Number(e.updatedAt) || Date.now(),
@@ -522,7 +524,7 @@ function parseLine(line) {
   let desc = (text.slice(0, last.index) + last[1] + ' ' + text.slice(last.index + last[0].length))
     .replace(/\s+/g, ' ').replace(/^[\s\-–—:,]+|[\s\-–—:,]+$/g, '') || 'Lançamento';
   const c = smartClassify(desc);
-  const item = clean({ description: desc[0].toUpperCase() + desc.slice(1), value: num, date, category: c.name, icon: iconOf(c.name), type: c.type });
+  const item = clean({ description: desc, value: num, date, category: c.name, icon: iconOf(c.name), type: c.type });
   return item && { ...item, rep };
 }
 
@@ -584,7 +586,7 @@ let form = { id: null, category: '', icon: '', type: '', mode: 'one' };
 
 const monthKey = () => `${view.year}-${pad(view.month + 1)}`;
 const monthEntries = () => entries.filter(e => e.date.startsWith(monthKey()));
-// correções de saldo entram só no saldo, sem contar como ganho ou despesa
+// ajustes de saldo entram só no saldo, sem contar como ganho ou despesa
 const sum = list => list.reduce((t, e) => {
   if (e.adjust) t.adjust += e.type === 'income' ? e.value : -e.value; else t[e.type] += e.value;
   return t;
@@ -614,11 +616,11 @@ function saveAdjust() {
   if (!amount && !/^0+([.,]0{1,2})?$/.test(digits)) return toast('Valor inválido.');
   const diff = Math.round(((raw.startsWith('-') ? -amount : amount) - totals().balance) * 100) / 100;
   if (!diff) return toast('O saldo já é esse.');
-  const item = clean({ description: 'Correção de saldo', value: Math.abs(diff), date: today(), category: 'Ajuste de saldo', icon: '🏦', type: diff > 0 ? 'income' : 'expense', adjust: true });
+  const item = clean({ description: 'Ajuste de saldo', value: Math.abs(diff), date: today(), category: 'Ajuste', icon: '🏦', type: diff > 0 ? 'income' : 'expense', adjust: true });
   entries.push(item);
   $('saldoDlg').close();
   save(); render();
-  toast('Saldo corrigido.', () => { entries = entries.filter(e => e.id !== item.id); save(); render(); });
+  toast('Saldo ajustado.', () => { entries = entries.filter(e => e.id !== item.id); save(); render(); });
 }
 function render() {
   if (extend()) save();
@@ -630,7 +632,7 @@ function render() {
   const current = monthKey() === today().slice(0, 7);
   $('cards').innerHTML = Object.entries(TYPES).map(([k, label]) =>
     `<button type="button" data-card="${k}"><span class="mut">${label}</span><b class="${CLS[k]}">${money(t[k])}</b></button>`).join('') +
-    `<div class="saldo"><button type="button" data-card="balance"><span class="mut">Saldo</span><b class="${t.balance < 0 ? 'out' : ''}">${money(t.balance)}</b><span class="mut">Projetado: ${money(t.projected)}</span></button>${current ? `<button type="button" id="adjustBtn" title="Corrigir saldo" aria-label="Corrigir saldo">${svg('<path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/>')}</button>` : ''}</div>`;
+    `<div class="saldo"><button type="button" data-card="balance"><span class="mut">Saldo</span><b class="${t.balance < 0 ? 'out' : ''}">${money(t.balance)}</b><span class="mut">Projetado: ${money(t.projected)}</span></button>${current ? `<button type="button" id="adjustBtn" title="Ajustar saldo" aria-label="Ajustar saldo">${svg('<path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/>')}</button>` : ''}</div>`;
   renderList();
   renderChartCard();
 }
@@ -816,7 +818,7 @@ async function submit() {
   toast(form.id ? 'Lançamento atualizado.' : items.length === 1 && parcels ? `${parcels} parcelas adicionadas.` : plural(items.length, 'lançamento adicionado', 'lançamentos adicionados') + '.');
 }
 function addCategory(input) {
-  const name = input.value.trim().slice(0, 40);
+  const name = capital(input.value.trim()).slice(0, 40);
   if (!name || reserved(name)) return '';
   const found = [...cats, ...RULES.map(r => r.name)].find(c => norm(c) === norm(name));
   if (!found) { cats.push(name); save(); }
@@ -848,7 +850,7 @@ function showSettings() {
      <label class="row" style="margin-top:16px"><span>IA local<br><span class="mut">Aprende com suas escolhas, só neste navegador.</span></span><input type="checkbox" id="aiToggle" ${settings.ai ? 'checked' : ''}></label>
      <button type="button" id="forgetBtn" style="margin-top:8px">Apagar aprendizado</button>
      <h3 style="margin:16px 0 8px">Categorias personalizadas</h3>
-     <div class="row"><input id="setCat" class="grow" maxlength="40" placeholder="Nome da categoria"><button type="button" id="setCatBtn">Adicionar</button></div>
+     <div class="row"><input id="setCat" autocapitalize="sentences" class="grow" maxlength="40" placeholder="Nome da categoria"><button type="button" id="setCatBtn">Adicionar</button></div>
      <div class="chips" style="margin-top:8px">${cats.map((c, i) => `<button type="button" data-delcat="${i}">${esc(c)} ${ui('x')}</button>`).join('')}</div>
      <h3 style="margin:16px 0 4px">Ícones das categorias</h3>
      <div class="mut">Toque para trocar o ícone.</div>
@@ -965,7 +967,7 @@ async function exportCsv() {
   // formato do Excel em português: separador ; e vírgula decimal
   const cell = v => `"${String(v).replace(/^[=+\-@\t\r]/, "'$&").replace(/"/g, '""')}"`;
   const rows = [['Data','Descrição','Categoria','Tipo','Valor','Status','Repetição'],
-    ...sorted(entries).map(e => [brDate(e.date), e.description, e.category, e.adjust ? 'Correção de saldo' : TYPES[e.type], e.value.toFixed(2).replace('.', ','), isFuture(e) ? 'Futuro' : 'Efetivado', e.total ? `Parcela ${e.seq + 1} de ${e.total}` : FREQ[e.freq] || ''])];
+    ...sorted(entries).map(e => [brDate(e.date), e.description, e.category, e.adjust ? 'Ajuste de saldo' : TYPES[e.type], e.value.toFixed(2).replace('.', ','), isFuture(e) ? 'Futuro' : 'Efetivado', e.total ? `Parcela ${e.seq + 1} de ${e.total}` : FREQ[e.freq] || ''])];
   const filename = `granatexto_${today()}.csv`;
   const data = '\ufeff' + rows.map(r => r.map(cell).join(';')).join('\r\n');
   try {
@@ -1078,7 +1080,7 @@ function editInline(el) {
     if (done) return;
     done = true;
     const text = input.value.trim();
-    const value = field === 'value' ? Math.round(parseValue(text) * 100) / 100 : text;
+    const value = field === 'value' ? Math.round(parseValue(text) * 100) / 100 : field === 'description' ? capital(text) : text;
     el.innerHTML = html;
     const current = entries.find(x => x.id === e.id);
     if (!keep || !current || text === start || value === current[field]) return;

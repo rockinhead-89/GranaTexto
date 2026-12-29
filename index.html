@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-zbxRiJZTEj3z7IR7l46vmaj7G1XysiapW4Dkm9J/4Ms='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-XLv2Grdshcq5o7o6meTdvsMDRB4GLoALqA0bXRdLAKM='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>GranaTexto</title>
@@ -164,7 +164,7 @@ header{min-height:40px}
 #money{flex:1;min-height:0;display:grid;grid-template-columns:minmax(232px,1fr) minmax(270px,1.5fr) minmax(180px,1fr);grid-template-rows:minmax(0,1fr);gap:0 14px;margin-top:8px}
 #months{position:absolute;top:10px;left:calc(50% + 40px);transform:translateX(-50%);margin:0;white-space:nowrap}
 #summary,#history,#chartBtn,#notes{min-height:0;overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain}
-#summary{padding:2px}#cards{grid-template-columns:repeat(2,minmax(0,1fr))}#cards .saldo{order:-1;grid-column:span 2}#cards [data-card=investment]{grid-column:span 2}
+#summary{padding:2px}#cards{grid-template-columns:repeat(2,minmax(0,1fr))}
 #cards [data-card]{padding:8px 10px}#cards b{font-size:15px}
 .accs{flex-wrap:wrap}
 #history{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);gap:0 8px;padding:0 2px;overflow:hidden}#histHead{display:contents}#histHead h2{display:none}#search{grid-area:1/1;margin:0!important;min-width:0}#filter{grid-area:1/2}
@@ -180,6 +180,23 @@ header{min-height:40px}
 .kb main{height:auto;padding-bottom:var(--kbh)}
 }
 #unpayBtn{width:100%;min-height:44px;color:var(--warn);border-color:var(--fut-line)}
+/* cards do topo: todos do mesmo tamanho */
+#cards{grid-auto-rows:92px}
+#cards [data-card]{display:flex;flex-direction:column;justify-content:center;width:100%;height:100%;min-width:0;overflow:hidden}
+#cards .saldo{grid-template-rows:100%;min-width:0}
+#cards b{font-size:clamp(14px,4.3vw,17px);white-space:nowrap;overflow:hidden}#cards .mut{white-space:nowrap;overflow:hidden}#histHead{margin-top:18px}
+/* contas: mesma grade e mesmo desenho dos cards */
+#accounts{margin-top:16px}.acchead b{font-size:15px}.acchead .mut{margin-left:6px}
+.acchead button{display:flex;align-items:center;gap:4px;padding:5px 12px;border-radius:99px;font-size:12px}.acchead .ic{width:14px;height:14px}
+.accs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;overflow:visible;padding:8px 0 0}
+.accs button{display:flex;align-items:center;gap:10px;height:62px;padding:0 12px;min-width:0;border-radius:14px}
+.accs .ic{width:26px;height:26px;flex:none}.accs .grow{display:grid;min-width:0}.accs b{font-size:clamp(13px,3.9vw,15px)}
+@media(max-width:359px){.accs .ic{display:none}}
+@media(min-width:600px){.accs{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (orientation:landscape) and (min-width:700px){
+#cards{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:72px}#cards [data-card]{padding:4px 10px}#cards b{font-size:15px}
+#accounts{margin-top:10px}.accs{grid-template-columns:1fr}.accs button{height:52px}
+}
 </style>
 </head>
 <body>
@@ -484,7 +501,7 @@ function load() {
       series[id] = { freq: s.freq, start: s.start, day: parseInt(s.day, 10) || parts(s.start)[2], bday: parseInt(s.bday, 10) || 0, n: Math.max(1, parseInt(s.n, 10) || 1), stop: !!s.stop, tpl: tplOf(tpl) };
   }
   const saved = read(KEY.settings, {});
-  settings = { cumulativeBalance: !!saved.cumulativeBalance, ai: saved.ai !== false, seen: !!saved.seen, theme: ['light', 'system'].includes(saved.theme) ? saved.theme : 'dark' };
+  settings = { cumulativeBalance: !!saved.cumulativeBalance, ai: saved.ai !== false, autoFile: saved.autoFile !== false, seen: !!saved.seen, theme: ['light', 'system'].includes(saved.theme) ? saved.theme : 'dark' };
   accounts = read(KEY.accounts, []).filter(a => a && typeof a.id === 'string' && typeof a.name === 'string' && a.name.trim()).map(a => ({ id: a.id.slice(0, 40), name: a.name.trim().slice(0, 30) }));
   if (!accounts.length) accounts = [{ id: 'bank', name: 'Conta' }, { id: 'wallet', name: 'Carteira' }];
   notes = read(KEY.notes, []).map(cleanNote).filter(Boolean);
@@ -498,9 +515,54 @@ const stateNow = () => ({ entries, backup, cats, settings, icons, learned, serie
 function save() {
   const now = today();
   for (const e of entries) if (!e.pending && e.date > now) e.pending = true;
+  keepCopy();
+  const write = () => { for (const [name, data] of Object.entries(stateNow())) localStorage.setItem(KEY[name], JSON.stringify(data)); };
   try {
-    for (const [name, data] of Object.entries(stateNow())) localStorage.setItem(KEY[name], JSON.stringify(data));
+    try { write(); } catch { localStorage.removeItem(COPIES); write(); }
+    justSaved = true;
   } catch { toast('Não foi possível salvar neste navegador.'); }
+}
+
+/* ---------- backup automático ---------- */
+// 1) cópias no próprio aparelho: o estado do começo de cada dia e o de antes de apagar ou restaurar
+const COPIES = 'granatexto_v4_copias', LAST_FILE = 'granatexto_v4_ultimo_arquivo';
+let copyDay = '';
+const copies = () => read(COPIES, []).filter(c => c && c.data && Array.isArray(c.data.entries));
+function keepCopy(label = '') {
+  if (!label && copyDay === today()) return;
+  try {
+    const data = {};
+    for (const [name, key] of Object.entries(KEY)) data[name] = JSON.parse(localStorage.getItem(key) || 'null') ?? undefined;
+    if (!data.entries?.length && !data.notes?.length) return;
+    const list = copies();
+    if (!label && list.some(c => c.date === today() && !c.label)) return void (copyDay = today());
+    const now = new Date();
+    list.unshift({ date: today(), time: `${pad(now.getHours())}:${pad(now.getMinutes())}`, label, data });
+    list.length = Math.min(list.length, 7);
+    // sem espaço, abre mão das cópias mais antigas, nunca dos dados
+    while (list.length) {
+      try { localStorage.setItem(COPIES, JSON.stringify(list)); break; } catch { list.pop(); }
+    }
+    if (!label) copyDay = today();
+  } catch {}
+}
+// 2) arquivo fora do app: no máximo um por dia, no toque que salvou algo novo
+let justSaved = false;
+function signature() {
+  const text = JSON.stringify([entries, notes, accounts, cats]);
+  let hash = 0;
+  for (let i = 0; i < text.length; i++) hash = (hash * 31 + text.charCodeAt(i)) | 0;
+  return `${text.length}.${hash}`;
+}
+const lastFile = () => read(LAST_FILE, {});
+function markFile() {
+  try { localStorage.setItem(LAST_FILE, JSON.stringify({ day: today(), mark: signature() })); return true; } catch { return false; }
+}
+function autoFile() {
+  if (!settings.autoFile || (!entries.length && !notes.length)) return;
+  const last = lastFile();
+  if (last.day === today() || last.mark === signature() || !markFile()) return;
+  exportAll(true);
 }
 
 /* ---------- dias úteis: segunda a sexta, fora os feriados nacionais ---------- */
@@ -878,13 +940,23 @@ function render() {
     `<button type="button" data-card="${k}"><span class="mut">${label}</span><b class="${CLS[k]}">${money(t[k])}</b></button>`).join('') +
     `<div class="saldo"><button type="button" data-card="balance"><span class="mut">Saldo</span><b class="${t.balance < 0 ? 'out' : ''}">${money(t.balance)}</b><span class="mut">Projetado: ${money(t.projected)}</span></button>${current ? `<button type="button" id="adjustBtn" title="Ajustar saldo" aria-label="Ajustar saldo">${svg('<path d="M4 20l1-4L16 5a2.100 2.100 0 0 1 3 3L8 19z"/><path d="M14 7l3 3"/>')}</button>` : ''}</div>`;
   const held = balances();
-  $('accounts').innerHTML = '<span class="mut">Por conta · acumulado</span><div class="accs">' + accounts.map(a =>
-    `<button type="button" data-acc="${esc(a.id)}"><span class="mut">${esc(a.name)}</span><b class="${held[a.id] < 0 ? 'out' : ''}">${money(held[a.id])}</b></button>`).join('') +
-    `<button type="button" data-acc="" aria-label="Nova conta">${ui('plus')}</button></div>`;
+  const total = Math.round(accounts.reduce((n, a) => n + held[a.id], 0) * 100) / 100 || 0;
+  const face = id => ico(id === 'bank' ? '🏦' : id === 'wallet' ? '💵' : '💳');
+  $('accounts').innerHTML = `<div class="row acchead"><span><b>Contas</b> <span class="mut">total ${money(total)}</span></span><button type="button" data-acc="" aria-label="Nova conta">${ui('plus')} Nova</button></div><div class="accs">` + accounts.map(a =>
+    `<button type="button" data-acc="${esc(a.id)}">${face(a.id)}<span class="grow"><span class="mut cut">${esc(a.name)}</span><b class="cut${held[a.id] < 0 ? ' out' : ''}">${money(held[a.id])}</b></span></button>`).join('') + '</div>';
+  fitValues();
   renderList();
   renderChartCard();
   renderNotes();
 }
+// card de tamanho fixo: valor grande diminui a letra em vez de ser cortado
+function fitValues() {
+  for (const el of document.querySelectorAll('#cards b, #cards .mut, .accs b')) {
+    el.style.fontSize = '';
+    for (let size = parseFloat(getComputedStyle(el).fontSize); el.clientWidth && el.scrollWidth > el.clientWidth && size > 10; size -= .5) el.style.fontSize = `${size - .5}px`;
+  }
+}
+window.addEventListener('resize', fitValues);
 function itemHtml(e, actions) {
   const pending = isPending(e), late = pending && e.date < today();
   const detail = e.transfer ? `${esc(accName(e.acc))} → ${esc(accName(e.to))}` : esc(e.category) + (accOf(e) !== accounts[0].id ? ` · ${esc(accName(e.acc))}` : '');
@@ -1201,9 +1273,12 @@ function showSettings() {
      <h3 class="sec">Tema</h3>
      <div class="modes" role="group" aria-label="Tema">${[['light', 'Claro'], ['dark', 'Escuro'], ['system', 'Padrão do sistema']].map(([k, l]) => `<button type="button" data-look="${k}" class="${settings.theme === k ? 'on' : ''}" aria-pressed="${settings.theme === k}">${l}</button>`).join('')}</div>
      <h3 class="sec">Backup dos dados</h3>
+     ${toggle('autoFile', settings.autoFile, 'Arquivo automático', 'Baixa o backup uma vez por dia, quando você salva algo.')}
      ${action('exportBtn', svg('<path d="M12 3v12M7 11l5 5 5-5M4 20h16"/>'), 'Fazer backup', 'Salva todos os dados do app em um arquivo.')}
      ${action('importBtn', svg('<path d="M12 16V4M7 8l5-5 5 5M4 20h16"/>'), 'Restaurar backup', 'Substitui os dados atuais pelos do arquivo.')}
      <input type="file" id="importFile" accept=".json,application/json" hidden>
+     <h3 class="sec">Cópias automáticas neste aparelho</h3>
+     ${copies().map((c, i) => action('', ui('undo'), `${brDate(c.date)} às ${esc(c.time)}`, `${plural(c.data.entries.length, 'lançamento', 'lançamentos')}, ${plural(c.data.notes?.length || 0, 'nota', 'notas')}${c.label ? ` · ${esc(c.label)}` : ''}`).replace('id=""', `data-copy="${i}"`)).join('') || '<div class="mut">A primeira é criada quando houver dados.</div>'}
      <h3 class="sec">Categorias personalizadas</h3>
      <div class="row"><input id="setCat" autocapitalize="sentences" class="grow" maxlength="40" placeholder="Nome da categoria"><button type="button" id="setCatBtn">Adicionar</button></div>
      <div class="chips" style="margin-top:8px">${cats.map((c, i) => `<button type="button" data-delcat="${i}">${esc(c)} ${ui('x')}</button>`).join('')}</div>
@@ -1317,11 +1392,11 @@ $('infoBody').addEventListener('click', ev => {
 });
 
 /* ---------- exportação e backup ---------- */
-async function saveFile(filename, data, type) {
+async function saveFile(filename, data, type, quiet) {
   try {
     if (window.claude?.use) {
       const downloads = await window.claude.use('downloads');
-      if (!downloads) return toast('Exportação indisponível neste ambiente.');
+      if (!downloads) return quiet || toast('Exportação indisponível neste ambiente.');
       return await downloads.save({ filename, data });
     }
     const a = document.createElement('a');
@@ -1329,7 +1404,7 @@ async function saveFile(filename, data, type) {
     a.download = filename;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  } catch { toast('Exportação não concluída.'); }
+  } catch { quiet || toast('Exportação não concluída.'); }
 }
 function exportCsv() {
   if (!entries.length) return toast('Nada para exportar.');
@@ -1340,8 +1415,9 @@ function exportCsv() {
     ...sorted(entries).map(e => [brDate(e.date), e.description, e.category, e.adjust ? 'Ajuste de saldo' : e.transfer ? 'Transferência' : TYPES[e.type], signed(e.value), status(e), e.total ? `Parcela ${e.seq + 1} de ${e.total}` : FREQ[e.freq] || 'Único', accName(e.acc), e.transfer ? accName(e.to) : ''])];
   saveFile(`granatexto_${today()}.csv`, '\ufeff' + rows.map(r => r.map(cell).join(';')).join('\r\n'), 'text/csv;charset=utf-8');
 }
-function exportAll() {
-  saveFile(`granatexto_backup_${today()}.json`, JSON.stringify({ app: 'GranaTexto', version: 1, date: today(), data: stateNow() }), 'application/json');
+function exportAll(quiet) {
+  if (quiet !== true) markFile();
+  saveFile(`granatexto_backup_${today()}.json`, JSON.stringify({ app: 'GranaTexto', version: 1, date: today(), data: stateNow() }), 'application/json', quiet);
 }
 function confirmBox(title, text, label) {
   const dlg = $('confirmDlg');
@@ -1355,6 +1431,7 @@ function confirmBox(title, text, label) {
 async function clearAll() {
   if (!entries.length) return toast('Não há lançamentos para limpar.');
   if (!await confirmBox('Limpar tudo?', 'Você poderá restaurar os lançamentos em Itens excluídos.', 'Limpar')) return;
+  keepCopy('antes de limpar');
   backup = [...entries, ...backup.filter(b => !entries.some(e => e.id === b.id))].slice(0, Math.max(500, entries.length));
   entries = [];
   save(); render();
@@ -1377,7 +1454,11 @@ async function importFile(file) {
     if (file.size > 5e6) throw new Error('tamanho');
     data = backupData(await file.text());
   } catch { return toast('Arquivo de backup inválido.'); }
-  if (!await confirmBox('Restaurar backup?', `Os dados atuais serão substituídos por ${plural(data.entries.length, 'lançamento', 'lançamentos')} do arquivo.`, 'Restaurar')) return;
+  restore(data);
+}
+async function restore(data) {
+  if (!await confirmBox('Restaurar backup?', `Os dados atuais serão substituídos por ${plural(data.entries.length, 'lançamento', 'lançamentos')} da cópia escolhida.`, 'Restaurar')) return;
+  keepCopy('antes de restaurar');
   const before = JSON.stringify(stateNow());
   const apply = next => {
     try {
@@ -1388,6 +1469,11 @@ async function importFile(file) {
   apply(data);
   if ($('infoDlg').open) $('infoDlg').close();
   toast('Backup restaurado.', () => apply(JSON.parse(before)));
+}
+function restoreCopy(index) {
+  const copy = copies()[index];
+  if (!copy) return;
+  try { restore(backupData(JSON.stringify({ app: 'GranaTexto', data: copy.data }))); } catch { toast('Cópia inválida.'); }
 }
 
 let toastTimer;
@@ -1657,6 +1743,7 @@ document.addEventListener('click', ev => {
   else if (b.id === 'noteSave') $('noteDlg').close();
   else if (b.id === 'noteDel') removeNote();
   else if (b.id === 'exportBtn') exportAll();
+  else if (d.copy) restoreCopy(+d.copy);
   else if (b.id === 'importBtn') $('importFile').click();
   else if (b.id === 'adjustBtn') openAdjust();
   else if (b.id === 'saldoSave') saveAdjust();
@@ -1674,6 +1761,7 @@ document.addEventListener('click', ev => {
 });
 $('infoBody').addEventListener('change', ev => {
   if (ev.target.id === 'aiToggle') { settings.ai = ev.target.checked; save(); }
+  if (ev.target.id === 'autoFile') { settings.autoFile = ev.target.checked; save(); }
   if (ev.target.id === 'cumulative') { settings.cumulativeBalance = ev.target.checked; save(); render(); }
   if (ev.target.id === 'importFile') { importFile(ev.target.files[0]); ev.target.value = ''; }
 });
@@ -1837,6 +1925,10 @@ $('saldoInput').addEventListener('input', () => {
   if (show) $('saldoHint').textContent = `= ${money(v)}`;
 });
 
+// o download precisa partir de um toque: aproveita o mesmo que salvou
+document.addEventListener('click', () => { justSaved = false; }, true);
+document.addEventListener('click', () => { if (justSaved) { justSaved = false; autoFile(); } });
+
 /* ---------- janelas: tocar fora fecha ---------- */
 let pressedOutside = null;
 const outside = (dlg, ev) => { const r = dlg.getBoundingClientRect(); return ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom; };
@@ -1858,6 +1950,7 @@ function setSpace(name) {
   document.body.classList.toggle('notes', name === 'notes');
   $('navMoney').classList.toggle('on', name === 'money');
   $('navNotes').classList.toggle('on', name === 'notes');
+  if (name === 'money') fitValues();
   $('fab').setAttribute('aria-label', name === 'notes' ? 'Nova nota' : 'Novo lançamento');
   window.scrollTo(0, 0);
 }
@@ -1900,6 +1993,7 @@ function commitNote() {
   if (old && old.title === next.title && old.body === next.body) return;
   notes = notes.filter(n => n.id !== noteId).concat(next);
   save(); renderNotes();
+  autoFile();
 }
 function deleteNote(id) {
   const gone = notes.find(n => n.id === id);
@@ -1958,6 +2052,7 @@ $('emojiGrid').innerHTML = EMOJIS.map(e => `<button type="button" data-emoji="${
 load();
 if (entries.some(e => !e.pending && e.date > today())) save();
 render();
+keepCopy();
 // primeiro acesso: mostra o tutorial uma vez, seja qual for a forma de fechar
 $('tutorialDlg').addEventListener('close', () => { settings.seen = true; save(); });
 if (!settings.seen && !entries.length && !backup.length) $('tutorialDlg').showModal();

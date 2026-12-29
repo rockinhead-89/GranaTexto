@@ -4,6 +4,8 @@ Controle financeiro por texto: digite `Almoço 25,00` e o app identifica valor, 
 
 - Lançamentos únicos, parcelados (`TV 1200 10x`) e recorrentes (`Aluguel 900 mensal`)
 - Análise do mês com gráfico, categorias e ícones personalizáveis
+- Notas rápidas e listas com valores (previsto e marcados), que podem virar lançamento
+- Anexos e observações em lançamentos e notas (guardados no IndexedDB e incluídos no backup)
 - Temas claro, escuro ou do sistema
 - Os dados ficam somente no navegador de quem usa
 

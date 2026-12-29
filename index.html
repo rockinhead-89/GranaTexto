@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-CStv5wSIosCkLYnlAnNbsp9MZ9gLXTFDOT6BTn8wJUg='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-aGaLlPcT9WNW3URMW1/OJdFs02kN8htxMIzk3zmxnGc='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GranaTexto</title>
@@ -75,7 +75,7 @@ html,body{overscroll-behavior-y:contain}
 .minis{display:grid;gap:8px;flex:1;min-width:0}.mini{display:grid;grid-template-columns:9px 1fr auto;align-items:center;column-gap:7px}.mini i{width:9px;height:9px;border-radius:3px}.mini b{grid-column:2/4;font-variant-numeric:tabular-nums}
 #infoDlg.max{width:min(720px,calc(100% - 16px));max-width:none;height:94vh;max-height:94vh}#infoDlg.max .pie{max-width:440px}
 #alert{background:#451a03;color:#fde68a;padding:10px 16px;text-align:center;font-size:13px}
-#tutorial{background:var(--card);border:1px solid var(--in);border-radius:16px;padding:14px;margin-top:14px}#tutorial ol{margin:8px 0 12px;padding-left:20px}#tutorial li{margin-top:4px}
+#tutorialDlg ol{padding-left:20px;margin-bottom:0}#tutorialDlg li{margin-top:6px}
 button,summary,select{touch-action:manipulation}
 @media(pointer:coarse){input,textarea,select,.fields input.field{font-size:16px}}
 .emojis{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-top:8px}.emojis button{padding:6px 0;border:0;background:var(--bg)}
@@ -103,15 +103,6 @@ button,summary,select{touch-action:manipulation}
   </header>
   <nav id="months" aria-label="Mês"></nav>
   <section id="cards"></section>
-  <section id="tutorial" hidden aria-labelledby="tutorialTitle">
-    <h2 id="tutorialTitle">Como adicionar um lançamento</h2>
-    <ol>
-      <li>Toque no botão <b>+</b>.</li>
-      <li>Digite, por exemplo: <b>Almoço 01/01 25,00</b>. Para vários, separe com <b>;</b></li>
-      <li>Confira a categoria sugerida e toque em <b>Adicionar</b>.</li>
-    </ol>
-    <div class="row"><button type="button" id="tutorialClose">Entendi</button><button type="button" id="tutorialStart" class="primary">Experimentar</button></div>
-  </section>
   <div class="row" style="margin-top:18px">
     <h2>Histórico</h2>
     <select id="filter" aria-label="Filtro">
@@ -131,6 +122,7 @@ button,summary,select{touch-action:manipulation}
   <textarea id="text" rows="3" maxlength="5000" placeholder="Ex: Almoço 01/01 25,00"></textarea>
   <div class="mut" id="hint">Digite um item ou vários itens separados por ;</div>
   <div id="seriesInfo" class="mut" hidden></div>
+  <div class="modes" role="group" aria-label="Tipo"><button type="button" data-type="income">Ganho</button><button type="button" data-type="expense">Despesa</button><button type="button" data-type="investment">Investimento</button></div>
   <div id="repeatBox">
     <div class="modes" role="group" aria-label="Repetição"><button type="button" data-rep="one">Único</button><button type="button" data-rep="parc">Parcelado</button><button type="button" data-rep="rec">Recorrente</button></div>
     <div id="parcRow" class="opts2" hidden><label class="mut">Parcelas<input id="parts" type="number" inputmode="numeric" min="2" max="360" value="2"></label><label class="mut">Valor digitado<select id="per"><option value="total">Total da compra</option><option value="each">De cada parcela</option></select></label></div>
@@ -147,6 +139,16 @@ button,summary,select{touch-action:manipulation}
     <div id="emojiGrid" class="emojis"></div>
   </details>
   <div class="actions"><button type="button" id="saveBtn" class="primary"></button></div>
+</dialog>
+
+<dialog id="tutorialDlg" aria-labelledby="tutorialTitle">
+  <div class="row"><h3 id="tutorialTitle">Como adicionar um lançamento</h3><button type="button" data-close aria-label="Fechar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <ol>
+    <li>Toque no botão <b>+</b>.</li>
+    <li>Digite, por exemplo: <b>Almoço 01/01 25,00</b>. Para vários, separe com <b>;</b></li>
+    <li>Confira o tipo e a categoria e toque em <b>Adicionar</b>.</li>
+  </ol>
+  <div class="row"><button type="button" id="tutorialClose" data-close>Entendi</button><button type="button" id="tutorialStart" class="primary">Experimentar</button></div>
 </dialog>
 
 <dialog id="infoDlg">
@@ -429,7 +431,7 @@ const retag = (category, changes) => { for (const s of Object.values(series)) if
 const iconOf = name => (own(icons, name) && String(icons[name])) || RULES.find(r => r.name === name)?.icon || (name === 'Outros' ? '🧾' : '🏷️');
 // só o primeiro caractere visível, inclusive emojis compostos
 const firstChar = s => window.Intl?.Segmenter ? [...new Intl.Segmenter().segment(s.trim())][0]?.segment || '' : Array.from(s.trim())[0] || '';
-const linked = (name, exceptId) => [...entries, ...backup].filter(e => e.category === name && e.id !== exceptId);
+const linked = name => [...entries, ...backup].filter(e => e.category === name);
 function applyIcon(name, icon, everywhere) {
   if (icon && icon !== RULES.find(r => r.name === name)?.icon) icons[name] = icon; else delete icons[name];
   if (!everywhere) return;
@@ -567,7 +569,7 @@ function insights() {
 /* ---------- estado da tela ---------- */
 const now = new Date();
 const view = { year: now.getFullYear(), month: now.getMonth() };
-let form = { id: null, category: '', icon: '', mode: 'one' };
+let form = { id: null, category: '', icon: '', type: '', mode: 'one' };
 
 const monthKey = () => `${view.year}-${pad(view.month + 1)}`;
 const monthEntries = () => entries.filter(e => e.date.startsWith(monthKey()));
@@ -595,7 +597,6 @@ function render() {
   $('cards').innerHTML = Object.entries(TYPES).map(([k, label]) =>
     `<button type="button" data-card="${k}"><span class="mut">${label}</span><b class="${CLS[k]}">${money(t[k])}</b></button>`).join('') +
     `<button type="button" data-card="balance"><span class="mut">Saldo</span><b class="${t.balance < 0 ? 'out' : ''}">${money(t.balance)}</b><span class="mut">Projetado: ${money(t.projected)}</span></button>`;
-  $('tutorial').hidden = settings.seen || entries.length > 0 || backup.length > 0;
   renderList();
   renderChartCard();
 }
@@ -648,7 +649,7 @@ function parseForm() {
     const o = form.original, description = $('text').value.replace(/\s+/g, ' ').trim();
     const c = categoryInfo(form.category);
     const item = description && clean({ ...o, description, value: parseValue(form.value), date: form.date, time: form.time,
-      category: c.name, type: c.name === o.category ? o.type : c.type, icon: form.icon || iconOf(c.name), updatedAt: Date.now() });
+      category: c.name, type: form.type || (c.name === o.category ? o.type : c.type), icon: form.icon || iconOf(c.name), updatedAt: Date.now() });
     if (item && item.date !== o.date) delete item.planned;
     return { items: item ? [{ ...item, rep: o.series ? null : formRep() }] : [], ignored: 0 };
   }
@@ -662,6 +663,7 @@ function parseForm() {
     }
     if (form.icon) items[0].icon = form.icon;
   }
+  if (form.type) for (const item of items) item.type = form.type;
   return { items, ignored: all.length - items.length };
 }
 function repText({ rep, value }) {
@@ -708,6 +710,8 @@ function renderForm() {
   $('emojiSel').innerHTML = `Ícone ${ico((single && items[0]?.icon) || form.icon || '', (single && items[0]?.category) || typed?.name || form.category)} ▾`;
   const names = [...new Set([...cats, ...RULES.map(r => r.name)])];
   const active = form.category || typed?.name || items[0]?.category;
+  const type = form.type || (editing ? items[0]?.type || form.original.type : single && (items[0]?.type || typed?.type));
+  for (const b of document.querySelectorAll('[data-type]')) { b.classList.toggle('on', b.dataset.type === type); b.setAttribute('aria-pressed', b.dataset.type === type); }
   const chips = names.map(n => `<button type="button" data-cat="${esc(n)}" class="${n === active ? 'on' : ''}">${ico(iconOf(n), n)} ${esc(n)}</button>`).join('');
   if (chips !== lastChips) $('chips').innerHTML = lastChips = chips;   // só redesenha quando muda
 }
@@ -716,7 +720,7 @@ let lastChips = '', formFrame = 0;
 const queueForm = () => { cancelAnimationFrame(formFrame); formFrame = requestAnimationFrame(renderForm); };
 function openForm(entry) {
   form = entry ? { id: entry.id, original: entry, category: entry.category, icon: entry.icon === iconOf(entry.category) ? '' : entry.icon,
-    time: entry.time, date: entry.date, value: entry.value.toFixed(2).replace('.', ','), editing: '', panel: false, mode: 'one' } : { id: null, category: '', icon: '', mode: 'one' };
+    time: entry.time, date: entry.date, value: entry.value.toFixed(2).replace('.', ','), editing: '', panel: false, type: '', mode: 'one' } : { id: null, category: '', icon: '', type: '', mode: 'one' };
   $('parts').value = 2; $('per').value = 'total'; $('freq').value = 'm';
   $('entryTitle').textContent = entry ? 'Editar lançamento' : 'Novo lançamento';
   $('saveBtn').textContent = entry ? 'Salvar' : 'Adicionar';
@@ -739,7 +743,7 @@ async function submit() {
   const item = items[0];
   if (form.id && form.original.planned && item.date === form.original.date) item.planned = form.original.planned;
   const oldCat = form.original?.category;
-  let moveAll = false, iconAll = null, scope = 'one';
+  let iconAll = null, scope = 'one';
   // perguntas antes de gravar: cancelar mantém tudo como estava
   const changes = {};
   if (form.id && form.original.series) {
@@ -747,27 +751,12 @@ async function submit() {
     if (Object.keys(changes).length && !(scope = await choose('Alterar', form.original))) return;
   }
   const current = form.id && entries.find(x => x.id === form.id);
-  const inside = new Set(current ? inScope(current, scope).map(x => x.id) : []);
-  const others = () => linked(oldCat, form.id).filter(e => !inside.has(e.id));
-  if (form.id && item.category !== oldCat) {
-    const count = others().length;
-    if (count) {
-      const answer = await ask(`Mover também ${count === 1 ? 'o outro item' : `os outros ${count} itens`} de ${oldCat} para ${item.category}?`, 'Só este item');
-      if (!answer) return;
-      moveAll = answer === 'all';
-    }
-  }
-  if (items.length === 1 && form.picked && item.icon !== iconOf(item.category)) {
+  if (!form.id && items.length === 1 && form.picked && item.icon !== iconOf(item.category)) {
     const answer = await ask(`Usar este ícone em toda a categoria ${item.category}?`, 'Só este item');
     if (!answer) return;
     iconAll = answer === 'all';
   }
-  if (form.id ? item.category !== oldCat : items.length === 1 && form.category) teach(item);
-  if (moveAll) {
-    const moved = { category: item.category, type: item.type, icon: iconOf(item.category) };
-    for (const e of others()) Object.assign(e, moved, { updatedAt: Date.now() });
-    retag(oldCat, moved);
-  }
+  if (form.id ? item.category !== oldCat || item.type !== form.original.type : items.length === 1 && (form.category || form.type)) teach(item);
   let parcels = 0;
   if (form.id) {
     if (current && scope !== 'one') applyChanges(current, changes, scope);
@@ -1140,6 +1129,7 @@ document.addEventListener('click', ev => {
   else if (b.id === 'formIconReset') pickIcon('');
   else if (d.answer) b.closest('dialog').close(d.answer);
   else if (d.look) { settings.theme = d.look; applyTheme(); save(); showSettings(); }
+  else if (d.type) { form.type = form.type === d.type ? '' : d.type; renderForm(); }
   else if (d.rep) { form.mode = d.rep; renderForm(); }
   else if (d.restore) {
     const back = backup.filter(e => d.restore === '*' || e.id === d.restore);
@@ -1152,8 +1142,8 @@ document.addEventListener('click', ev => {
   else if (d.caticon) setIcon(iconCat, d.caticon);
   else if (b.id === 'iconBtn') { const i = readIcon($('iconInput').value); i ? setIcon(iconCat, i) : toast('Use 1–2 letras ou um emoji da lista.'); }
   else if (b.id === 'iconReset') setIcon(iconCat, '');
-  else if (b.id === 'fab' || b.id === 'tutorialStart') openForm();
-  else if (b.id === 'tutorialClose') { settings.seen = true; save(); render(); }
+  else if (b.id === 'fab') openForm();
+  else if (b.id === 'tutorialStart') { $('tutorialDlg').close(); openForm(); }
   else if (b.id === 'saveBtn') submit();
   else if (b.id === 'newCatBtn') { const c = addCategory($('newCat')); if (c) { form.category = c; form.icon = ''; form.picked = false; renderForm(); } }
   else if (b.id === 'setCatBtn') { if (addCategory($('setCat'))) showSettings(); }
@@ -1223,6 +1213,9 @@ window.addEventListener('storage', () => { load(); render(); if ($('infoDlg').op
 $('emojiGrid').innerHTML = EMOJIS.map(e => `<button type="button" data-emoji="${e}">${ico(e)}</button>`).join('');
 load();
 render();
+// primeiro acesso: mostra o tutorial uma vez, seja qual for a forma de fechar
+$('tutorialDlg').addEventListener('close', () => { settings.seen = true; save(); });
+if (!settings.seen && !entries.length && !backup.length) $('tutorialDlg').showModal();
 window.gtReady = true;
 })();
 </script>

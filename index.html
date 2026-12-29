@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-RP+zBUz186ZL+ElADUvUQbCbg47PM9+X0zBLGSUODkE='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-yqtuTJurgsbRNMs4E7gO86oNNhr62LpwCnqaN+YCxIU='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>GranaTexto</title>
@@ -35,7 +35,7 @@ details{position:relative}summary{list-style:none}summary::-webkit-details-marke
 @media(min-width:600px){#cards{grid-template-columns:repeat(4,1fr)}}
 #cards [data-card]{text-align:left;padding:12px}
 #cards b{display:block;font-size:17px;font-variant-numeric:tabular-nums}
-.saldo{position:relative;display:grid}#adjustBtn{position:absolute;top:8px;right:8px;padding:2px 8px;font-size:11px;color:var(--mut)}
+.saldo{position:relative;display:grid}#adjustBtn{position:absolute;top:2px;right:2px;padding:10px;border:0;background:none;color:var(--mut);line-height:0}#adjustBtn .ic{width:16px;height:16px}
 .item{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;margin-top:8px}
 .item button{padding:4px 9px}.val{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
 .item.future{background:var(--fut);border:1px dashed var(--fut-line)}.future .val{opacity:.75}
@@ -630,7 +630,7 @@ function render() {
   const current = monthKey() === today().slice(0, 7);
   $('cards').innerHTML = Object.entries(TYPES).map(([k, label]) =>
     `<button type="button" data-card="${k}"><span class="mut">${label}</span><b class="${CLS[k]}">${money(t[k])}</b></button>`).join('') +
-    `<div class="saldo"><button type="button" data-card="balance"><span class="mut">Saldo</span><b class="${t.balance < 0 ? 'out' : ''}">${money(t.balance)}</b><span class="mut">Projetado: ${money(t.projected)}</span></button>${current ? '<button type="button" id="adjustBtn">Corrigir</button>' : ''}</div>`;
+    `<div class="saldo"><button type="button" data-card="balance"><span class="mut">Saldo</span><b class="${t.balance < 0 ? 'out' : ''}">${money(t.balance)}</b><span class="mut">Projetado: ${money(t.projected)}</span></button>${current ? `<button type="button" id="adjustBtn" title="Corrigir saldo" aria-label="Corrigir saldo">${svg('<path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/>')}</button>` : ''}</div>`;
   renderList();
   renderChartCard();
 }

@@ -2,9 +2,9 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-aGaLlPcT9WNW3URMW1/OJdFs02kN8htxMIzk3zmxnGc='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-BnoZ6Y4QPZXOthoeTV7Iz6+2Weex/1PDROITweEVvrg='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>GranaTexto</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' aria-hidden='true'%3E%3Crect width='32' height='32' rx='10' fill='%2334d399'/%3E%3Cpath d='M22 10.5C17 6 8.500 8.500 8.500 16S17 26 23 21.500V17h-7' fill='none' stroke='%23052e1b' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='24' cy='8' r='2.500' fill='%23052e1b'/%3E%3C/svg%3E">
 <style>
@@ -52,7 +52,7 @@ details{position:relative}summary{list-style:none}summary::-webkit-details-marke
 #list .val[data-f] input{width:100px;text-align:right}#list span[data-f=date] input{width:auto}
 .empty{text-align:center;padding:30px 10px;color:var(--mut)}
 #fab{position:fixed;right:20px;bottom:calc(20px + env(safe-area-inset-bottom,0px));width:56px;height:56px;font-size:30px;line-height:1;border-radius:18px}
-dialog{width:min(480px,calc(100% - 24px));max-height:88vh;background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:22px;padding:18px}
+dialog{width:min(480px,calc(100% - 24px));max-height:min(88vh,calc(var(--vvh,100vh) - 16px));overscroll-behavior:contain;scroll-padding-bottom:80px;background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:22px;padding:18px}
 dialog::backdrop{background:#000b}
 dialog>*+*{margin-top:12px}
 textarea{width:100%;resize:vertical}
@@ -64,6 +64,8 @@ textarea{width:100%;resize:vertical}
 #toast button{margin-left:12px;padding:3px 10px;background:none;border-color:var(--in);color:var(--in);font-weight:700}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--pop);border:1px solid var(--line);box-shadow:0 8px 24px #0004;border-radius:12px;padding:9px 14px;font-size:12px;width:max-content;max-width:90vw}
 [hidden]{display:none!important}
+.kb dialog[open]{top:var(--vvt);bottom:auto;margin-top:8px}.kb #infoDlg.max{height:auto;max-height:calc(var(--vvh) - 16px)}
+.kb main{padding-bottom:calc(var(--kbh) + 110px)}
 .opts2{display:flex;gap:8px;margin-top:8px}.opts2 label{flex:1;min-width:0;display:grid;gap:4px}.opts2 input,.opts2 select{width:100%;color:var(--txt)}
 .stack{display:grid;gap:6px}
 .actions{position:sticky;bottom:-18px;display:flex;justify-content:flex-end;background:var(--card);padding:10px 0 18px;margin-bottom:-18px}
@@ -1186,7 +1188,7 @@ const PULL = 90;
 let pull = null;
 document.addEventListener('touchstart', ev => {
   const t = ev.touches[0];
-  pull = ev.touches.length === 1 && window.scrollY <= 0 && !document.querySelector('dialog[open]') && !$('inline')
+  pull = ev.touches.length === 1 && window.scrollY <= 0 && !document.querySelector('dialog[open]') && !typing()
     ? { x: t.clientX, y: t.clientY, dy: 0 } : null;
 }, { passive: true });
 document.addEventListener('touchmove', ev => {
@@ -1207,6 +1209,30 @@ function endPull(ev) {
 document.addEventListener('touchend', endPull);
 document.addEventListener('touchcancel', endPull);
 if (lightSystem.addEventListener) lightSystem.addEventListener('change', applyTheme);
+// teclado virtual: ajusta janelas e página à área que continua visível
+const screenArea = window.visualViewport;
+const typing = () => document.activeElement?.matches('input:not([type=checkbox]), textarea');
+const showField = () => { if (typing()) document.activeElement.scrollIntoView({ block: 'center' }); };
+let areaHeight = 0, fieldTimer;
+function fitKeyboard() {
+  const root = document.documentElement, height = screenArea.height;
+  const covered = Math.max(0, window.innerHeight - height * screenArea.scale);
+  root.style.setProperty('--vvh', `${height}px`);
+  root.style.setProperty('--vvt', `${screenArea.offsetTop}px`);
+  root.style.setProperty('--kbh', `${covered}px`);
+  root.classList.toggle('kb', covered > 120);
+  // só rola quando a área diminui, para não disputar com a rolagem do usuário
+  if (height < areaHeight) { clearTimeout(fieldTimer); fieldTimer = setTimeout(showField, 100); }
+  areaHeight = height;
+}
+if (screenArea) {
+  screenArea.addEventListener('resize', fitKeyboard);
+  screenArea.addEventListener('scroll', fitKeyboard);
+  fitKeyboard();
+}
+document.addEventListener('focusin', () => {
+  if (matchMedia('(pointer:coarse)').matches) { clearTimeout(fieldTimer); fieldTimer = setTimeout(showField, 300); }
+});
 // mantém várias abas em sincronia
 window.addEventListener('storage', () => { load(); render(); if ($('infoDlg').open && infoMode === 'backup') showBackup(); });
 

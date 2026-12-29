@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-+p9GoiClBGDOyauf++exp/0Jd3ELqk4F6j0zH/wupgU='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-Cg1zB2Dp58/zf7p/DX/iTMihciZO1WpfIQiw96FMha4='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>GranaTexto</title>
@@ -65,6 +65,7 @@ textarea{width:100%;resize:vertical}
 #toast button{margin-left:12px;padding:3px 10px;background:none;border-color:var(--in);color:var(--in);font-weight:700}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--pop);border:1px solid var(--line);box-shadow:0 8px 24px #0004;border-radius:12px;padding:9px 14px;font-size:12px;width:max-content;max-width:90vw}
 [hidden]{display:none!important}
+.pitem{color:var(--txt);padding:8px 0;border-bottom:1px solid var(--line)}.pfields{display:flex;gap:6px;margin-top:6px}.pfields>*{flex:1;min-width:0;padding:6px 10px}
 .kb dialog[open]{top:var(--vvt);bottom:auto;margin-top:8px}.kb #infoDlg.max{height:auto;max-height:calc(var(--vvh) - 16px)}
 .kb main{padding-bottom:calc(var(--kbh) + 110px)}
 .opts2{display:flex;gap:8px;margin-top:8px}.opts2 label{flex:1;min-width:0;display:grid;gap:4px}.opts2 input,.opts2 select{width:100%;color:var(--txt)}
@@ -341,7 +342,7 @@ function load() {
   for (const [id, s] of Object.entries(read(KEY.series, {}))) {
     const tpl = s && clean({ ...s.tpl, date: s.start });
     if (tpl && !reserved(id) && own(FREQ, s.freq) && /^\d{4}-\d{2}-\d{2}$/.test(s.start))
-      series[id] = { freq: s.freq, start: s.start, day: parseInt(s.day, 10) || parts(s.start)[2], n: Math.max(1, parseInt(s.n, 10) || 1), stop: !!s.stop, tpl: tplOf(tpl) };
+      series[id] = { freq: s.freq, start: s.start, day: parseInt(s.day, 10) || parts(s.start)[2], bday: parseInt(s.bday, 10) || 0, n: Math.max(1, parseInt(s.n, 10) || 1), stop: !!s.stop, tpl: tplOf(tpl) };
   }
   const saved = read(KEY.settings, {});
   settings = { cumulativeBalance: !!saved.cumulativeBalance, ai: saved.ai !== false, seen: !!saved.seen, theme: ['light', 'system'].includes(saved.theme) ? saved.theme : 'dark' };
@@ -357,19 +358,39 @@ function save() {
   } catch { toast('Não foi possível salvar neste navegador.'); }
 }
 
+/* ---------- dias úteis: segunda a sexta, fora os feriados nacionais ---------- */
+const HOLIDAYS = ['01-01', '04-21', '05-01', '09-07', '10-12', '11-02', '11-15', '11-20', '12-25'];
+const MONTH_NAMES = ['janeiro', 'fevereiro', 'marco', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const ORDINALS = { primeiro: 1, quinto: 5, ultimo: -1 };
+function goodFriday(y) {
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
+  const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - c % 4) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31), day = (h + l - 7 * m + 114) % 31 + 1;
+  return addDays(`${y}-${pad(month)}-${pad(day)}`, -2);
+}
+// n-ésimo dia útil do mês da data informada (-1 = último)
+function businessDay(iso, n) {
+  const [y, m] = parts(iso), friday = goodFriday(y), days = [];
+  for (let d = 1; d <= new Date(y, m, 0).getDate(); d++) {
+    const date = `${y}-${pad(m)}-${pad(d)}`, week = new Date(y, m - 1, d).getDay();
+    if (week > 0 && week < 6 && date !== friday && !HOLIDAYS.includes(date.slice(5))) days.push(date);
+  }
+  return n < 0 ? days[days.length - 1] : days[Math.min(n, days.length) - 1];
+}
+
 /* ---------- parcelados e recorrentes ---------- */
 const tplOf = ({ description, value, time, category, icon, type }) => ({ description, value, time, category, icon, type });
 // transforma um lançamento em parcelas (todas criadas) ou em série recorrente
-function expand({ rep, ...item }) {
+function expand({ rep, bday, chosen, key, ...item }) {
   if (!rep) return [item];
   const id = newId(), day = parts(item.date)[2];
   if (rep.kind === 'rec') {
-    series[id] = { freq: rep.freq, start: item.date, day, n: 1, stop: false, tpl: tplOf(item) };
+    series[id] = { freq: rep.freq, start: item.date, day, bday: rep.freq === 'm' || rep.freq === 'y' ? rep.bday || 0 : 0, n: 1, stop: false, tpl: tplOf(item) };
     return [{ ...item, series: id, seq: 0, freq: rep.freq }];
   }
   const cents = Math.round(item.value * 100), each = rep.per ? cents : Math.floor(cents / rep.n), rest = rep.per ? 0 : cents - each * rep.n;
   return Array.from({ length: rep.n }, (_, i) => clean({ ...item, id: i ? newId() : item.id, value: (each + (i ? 0 : rest)) / 100,
-    date: addMonths(item.date, i, day), planned: i ? '' : item.planned, series: id, seq: i, total: rep.n })).filter(Boolean);
+    date: rep.bday && i ? businessDay(addMonths(item.date, i, 1), rep.bday) : addMonths(item.date, i, day), planned: i ? '' : item.planned, series: id, seq: i, total: rep.n })).filter(Boolean);
 }
 // recorrentes sem fim: mantém 12 meses criados além do mês atual ou do mês exibido
 function extend() {
@@ -379,7 +400,9 @@ function extend() {
   for (const [id, s] of Object.entries(series)) {
     if (s.stop || !live.has(id)) continue;
     for (let k = 0; k < 600; k++) {
-      const date = s.freq === 'w' || s.freq === 'q' ? addDays(s.start, s.n * (s.freq === 'w' ? 7 : 14)) : addMonths(s.start, s.n * (s.freq === 'm' ? 1 : 12), s.day);
+      const months = s.n * (s.freq === 'm' ? 1 : 12);
+      const date = s.freq === 'w' || s.freq === 'q' ? addDays(s.start, s.n * (s.freq === 'w' ? 7 : 14))
+        : s.bday ? businessDay(addMonths(s.start, months, 1), s.bday) : addMonths(s.start, months, s.day);
       if (date >= limit) break;
       const item = clean({ ...s.tpl, id: newId(), date, series: id, seq: s.n, freq: s.freq });
       if (item) entries.push(item);
@@ -407,7 +430,7 @@ function applyChanges(base, changes, scope) {
   }
   if (s && (scope === 'next' || scope === 'all')) {
     Object.assign(s.tpl, tplOf({ ...s.tpl, ...rest }));
-    if (date) { s.start = shiftDate(s.start, from.date, date, from.freq); s.day = parts(date)[2]; }
+    if (date) { s.start = shiftDate(s.start, from.date, date, from.freq); s.day = parts(date)[2]; s.bday = 0; }
   }
   return () => {
     entries = entries.map(x => before.find(o => o.id === x.id) || x);
@@ -504,9 +527,19 @@ function parseDate(d, m, y) {
 }
 function parseLine(line) {
   let text = line.replace(/(\d),\s+(\d{1,2})\b/g, '$1,$2');
-  let date = today(), rep = null;
+  let date = today(), rep = null, bday = 0;
+  const useful = text.match(/(^|\s)(no\s+|todo\s+)?(\d{1,2}\s*(?:º|°|ª|o(?=\s))?|primeiro|quinto|[uú]ltimo)\s*dia\s+[uú]til(?:\s+(?:de|do)\s+(janeiro|fevereiro|mar[cç]o|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro))?(?=\s|$)/i);
+  if (useful) {
+    const word = norm(useful[3]).trim();
+    bday = ORDINALS[word] || parseInt(word, 10);
+    if (!bday) return null;
+    const month = useful[4] ? MONTH_NAMES.indexOf(norm(useful[4]).trim()) : view.month;
+    date = businessDay(`${view.year}-${pad(month + 1)}-01`, bday);
+    text = text.replace(useful[0], useful[1] + ' ');
+    if (/todo/i.test(useful[2] || '')) rep = { kind: 'rec', freq: 'm' };
+  }
   const times = text.match(/(^|\s)(\d{1,3})x(\s+de)?(?=\s|$)/i);
-  if (times && times[2] >= 2 && times[2] <= 360) { rep = { kind: 'parc', n: +times[2], per: !!times[3] }; text = text.replace(times[0], times[1] + ' '); }
+  if (!rep && times && times[2] >= 2 && times[2] <= 360) { rep = { kind: 'parc', n: +times[2], per: !!times[3] }; text = text.replace(times[0], times[1] + ' '); }
   const every = !rep && text.match(/(^|\s)(semanal|quinzenal|mensal|anual)(?=\s|$)/i);
   if (every) { rep = { kind: 'rec', freq: FREQ_WORDS[every[2].toLowerCase()] }; text = text.replace(every[0], every[1] + ' '); }
   const dm = text.match(/(^|[^\d/])(\d{1,2})\/(\d{1,2})(?:\/(\d{4}|\d{2}))?(?![\d/])/);
@@ -525,7 +558,7 @@ function parseLine(line) {
     .replace(/\s+/g, ' ').replace(/^[\s\-–—:,]+|[\s\-–—:,]+$/g, '') || 'Lançamento';
   const c = smartClassify(desc);
   const item = clean({ description: desc, value: num, date, category: c.name, icon: iconOf(c.name), type: c.type });
-  return item && { ...item, rep };
+  return item && { ...item, rep: rep && bday ? { ...rep, bday } : rep, bday };
 }
 
 /* ---------- IA local: aprende só com os seus dados, sem sair do navegador ---------- */
@@ -582,7 +615,7 @@ function insights() {
 /* ---------- estado da tela ---------- */
 const now = new Date();
 const view = { year: now.getFullYear(), month: now.getMonth() };
-let form = { id: null, category: '', icon: '', type: '', mode: 'one' };
+let form = { id: null, category: '', icon: '', type: '', mode: 'one', over: {} };
 
 const monthKey = () => `${view.year}-${pad(view.month + 1)}`;
 const monthEntries = () => entries.filter(e => e.date.startsWith(monthKey()));
@@ -691,13 +724,31 @@ function parseForm() {
   }
   const all = lines();
   const items = all.map(parseLine).filter(Boolean);
-  for (const item of items) item.rep ||= formRep();
+  for (const item of items) {
+    item.rep ||= formRep();
+    if (item.rep && item.bday) item.rep = { ...item.rep, bday: item.bday };
+  }
   if (all.length === 1 && items[0]) {
     if (form.category) {
       const c = categoryInfo(form.category);
       Object.assign(items[0], { category: c.name, type: c.type, icon: iconOf(c.name) });
     }
     if (form.icon) items[0].icon = form.icon;
+  }
+  // ajustes individuais feitos na prévia
+  const seen = {};
+  for (const item of items) {
+    const name = keyOf(item.description);
+    item.key = `${name}#${seen[name] = (seen[name] || 0) + 1}`;
+    const fix = form.over[item.key];
+    if (fix?.category && all.length > 1) {
+      const c = categoryInfo(fix.category);
+      Object.assign(item, { category: c.name, type: c.type, icon: iconOf(c.name), chosen: true });
+    }
+    if (fix?.date) {
+      item.date = fix.date;
+      if (item.rep) delete item.rep.bday;
+    }
   }
   if (form.type) for (const item of items) item.type = form.type;
   return { items, ignored: all.length - items.length };
@@ -733,7 +784,9 @@ function renderForm() {
   const single = lines().length < 2;
   const typed = !editing && single && !form.category && !items.length && typedCategory();
   if (!editing) {
-    $('preview').innerHTML = items.map(e => `${ico(e.icon, e.category)} ${esc(e.description)} · <b class="${CLS[e.type]}">${money(e.value)}</b> · ${esc(e.category)} · ${brDate(e.date)}${repText(e)}`).join('<br>')
+    const options = [...new Set([...cats, ...RULES.map(r => r.name), 'Outros'])];
+    $('preview').innerHTML = items.map(e => `<div class="pitem">${ico(e.icon, e.category)} ${esc(e.description)} · <b class="${CLS[e.type]}">${money(e.value)}</b>${single ? ` · ${esc(e.category)}` : ''}${repText(e)}
+      <div class="pfields">${single ? '' : `<select data-over="category" data-key="${esc(e.key)}" aria-label="Categoria de ${esc(e.description)}">${options.map(n => `<option value="${esc(n)}"${n === e.category ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`}<input type="date" data-over="date" data-key="${esc(e.key)}" value="${e.date}" aria-label="Data de ${esc(e.description)}"></div></div>`).join('')
     + (ignored && !typed && $('text').value.trim() ? `<br>${plural(ignored, 'linha', 'linhas')} sem valor ou com data inválida` : '');
     if (typed) $('preview').innerHTML = `<div class="in">Categoria sugerida: ${ico(iconOf(typed.name), typed.name)} ${esc(typed.name)}</div>`;
     lines().forEach((line, i) => {
@@ -756,7 +809,7 @@ let lastChips = '', formFrame = 0;
 const queueForm = () => { cancelAnimationFrame(formFrame); formFrame = requestAnimationFrame(renderForm); };
 function openForm(entry) {
   form = entry ? { id: entry.id, original: entry, category: entry.category, icon: entry.icon === iconOf(entry.category) ? '' : entry.icon,
-    time: entry.time, date: entry.date, value: entry.value.toFixed(2).replace('.', ','), editing: '', panel: false, type: '', mode: 'one' } : { id: null, category: '', icon: '', type: '', mode: 'one' };
+    time: entry.time, date: entry.date, value: entry.value.toFixed(2).replace('.', ','), editing: '', panel: false, type: '', mode: 'one', over: {} } : { id: null, category: '', icon: '', type: '', mode: 'one', over: {} };
   $('parts').value = 2; $('per').value = 'total'; $('freq').value = 'm';
   $('entryTitle').textContent = entry ? 'Editar lançamento' : 'Novo lançamento';
   $('saveBtn').textContent = entry ? 'Salvar' : 'Adicionar';
@@ -793,6 +846,7 @@ async function submit() {
     iconAll = answer === 'all';
   }
   if (form.id ? item.category !== oldCat || item.type !== form.original.type : items.length === 1 && (form.category || form.type)) teach(item);
+  if (!form.id) items.filter(it => it.chosen).forEach(teach);
   let parcels = 0;
   if (form.id) {
     if (current && scope !== 'one') applyChanges(current, changes, scope);
@@ -1218,6 +1272,12 @@ $('preview').addEventListener('input', ev => {
   if (name && (ev.target.value || name === 'value')) form[name] = ev.target.value;
 });
 const restartList = () => { showAll = false; renderList(); };
+$('preview').addEventListener('change', ev => {
+  const { over, key } = ev.target.dataset;
+  if (!over || !ev.target.value) return;
+  form.over[key] = { ...form.over[key], [over]: ev.target.value };
+  if (over === 'category') renderForm();   // a data não redesenha, para não interromper a digitação
+});
 $('filter').addEventListener('change', restartList);
 $('search').addEventListener('input', restartList);
 // puxar a tela para baixo, a partir do topo, atualiza

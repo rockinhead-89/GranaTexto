@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-Ng5fdLR86YPtQ4Z/MUQXFok74YWt65ExlRMepI9UToQ='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-RP+zBUz186ZL+ElADUvUQbCbg47PM9+X0zBLGSUODkE='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>GranaTexto</title>
@@ -31,17 +31,11 @@ details{position:relative}summary{list-style:none}summary::-webkit-details-marke
 .pop button{text-align:left;border:0}
 #months{display:flex;justify-content:center;gap:6px;margin:14px 0}
 #months .on{border-color:var(--in);font-weight:700}
-#cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-#cards .tile{position:relative;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:14px;min-width:0;min-height:88px;padding:12px;border:0;border-radius:4px;color:#fff;text-align:left;transition:transform .1s}
-#cards .tile:active{transform:scale(.97)}
-#cards .tile b{font-size:clamp(16px,5vw,22px);font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-#cards .tile .ic{position:absolute;top:10px;right:10px;width:22px;height:22px}
-.t-income{background:#107c10}.t-expense{background:#b1262d}.t-investment{background:#0063b1;grid-column:1/-1}.t-balance{background:#00666d;grid-column:1/-1}.t-balance.neg{background:#8e1c1c}
-#cards .t-balance{padding:0;min-height:0;display:block}
-.t-balance>[data-card]{display:grid;gap:4px;width:100%;padding:16px 14px;border:0;background:none;color:inherit;text-align:left}
-#cards .t-balance [data-card] b{font-size:clamp(28px,9vw,40px);font-weight:300;line-height:1.15}
-#adjustBtn{position:absolute;top:8px;right:8px;padding:5px 12px;border:1px solid #fff8;border-radius:2px;background:#ffffff1f;color:#fff;font-size:12px}
-@media(min-width:600px){#cards{grid-template-columns:repeat(3,minmax(0,1fr))}.t-investment{grid-column:auto}}
+#cards{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+@media(min-width:600px){#cards{grid-template-columns:repeat(4,1fr)}}
+#cards [data-card]{text-align:left;padding:12px}
+#cards b{display:block;font-size:17px;font-variant-numeric:tabular-nums}
+.saldo{position:relative;display:grid}#adjustBtn{position:absolute;top:8px;right:8px;padding:2px 8px;font-size:11px;color:var(--mut)}
 .item{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;margin-top:8px}
 .item button{padding:4px 9px}.val{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
 .item.future{background:var(--fut);border:1px dashed var(--fut-line)}.future .val{opacity:.75}
@@ -222,7 +216,6 @@ const FREQ_WORDS = { semanal: 'w', quinzenal: 'q', mensal: 'm', anual: 'y' };
 const MONTHS = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
 const TYPES = { income: 'Ganhos', expense: 'Despesas', investment: 'Investimentos' };
 const CLS = { income: 'in', expense: 'out', investment: 'inv' };
-const TILE_ICONS = { income: '<path d="M12 19V5M6 11l6-6 6 6"/>', expense: '<path d="M12 5v14M6 13l6 6 6-6"/>', investment: '<path d="M4 17l6-6 4 4 6-8M15 7h5v5"/>' };
 const EMOJIS = '🍔 🛒 🍕 ☕ 🚗 ⛽ 🚌 🏠 💡 💧 📱 🌐 💊 🏥 🎮 🎬 ✈️ 👕 📚 🎓 💰 💵 📈 🏦 ₿ 💳 🎁 🐶 🛠️ 🧾 🐾 🏋️ ✂️ 🧳 👶 🏛️ 🛡️ ❤️ 🎵 🌱 💼 🔁 🎉 🍺 🏍️ 🚲 📷 🐷 ⚽ ⛪ 👪 🤝'.split(' ');
 const RULES = [
   ['investment','Investimentos','📈','btc,bitcoin,eth,ethereum,cripto,crypto,ação,ações,fii,fiis,lci,lca,cdb,rdb,tesouro,selic,poupança,aporte,etf,bdr,coe,debênture,fundo,corretora,investimento,investir,xp,nuinvest'],
@@ -635,8 +628,9 @@ function render() {
   }).join('');
   const t = totals();
   const current = monthKey() === today().slice(0, 7);
-  $('cards').innerHTML = `<div class="tile t-balance${t.balance < 0 ? ' neg' : ''}"><button type="button" data-card="balance"><span>${current ? 'Saldo atual' : 'Saldo do mês'}</span><b>${money(t.balance)}</b><span>Projetado: ${money(t.projected)}</span></button>${current ? '<button type="button" id="adjustBtn">Corrigir</button>' : ''}</div>` +
-    Object.entries(TYPES).map(([k, label]) => `<button type="button" class="tile t-${k}" data-card="${k}">${svg(TILE_ICONS[k])}<span>${label}</span><b>${money(t[k])}</b></button>`).join('');
+  $('cards').innerHTML = Object.entries(TYPES).map(([k, label]) =>
+    `<button type="button" data-card="${k}"><span class="mut">${label}</span><b class="${CLS[k]}">${money(t[k])}</b></button>`).join('') +
+    `<div class="saldo"><button type="button" data-card="balance"><span class="mut">Saldo</span><b class="${t.balance < 0 ? 'out' : ''}">${money(t.balance)}</b><span class="mut">Projetado: ${money(t.projected)}</span></button>${current ? '<button type="button" id="adjustBtn">Corrigir</button>' : ''}</div>`;
   renderList();
   renderChartCard();
 }

@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-RVlfqIsQxDVVinslrT/Q5MO5VsSVYSqAJyuwBHRKyPM='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-zbxRiJZTEj3z7IR7l46vmaj7G1XysiapW4Dkm9J/4Ms='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>GranaTexto</title>
@@ -179,6 +179,7 @@ header{min-height:40px}
 #toast{bottom:14px}
 .kb main{height:auto;padding-bottom:var(--kbh)}
 }
+#unpayBtn{width:100%;min-height:44px;color:var(--warn);border-color:var(--fut-line)}
 </style>
 </head>
 <body>
@@ -235,6 +236,7 @@ header{min-height:40px}
   <textarea id="text" rows="3" maxlength="5000" autocapitalize="sentences" placeholder="Ex: Almoço 01/01 25,00"></textarea>
   <div class="mut" id="hint">Digite um item ou vários itens separados por ;</div>
   <div id="seriesInfo" class="mut" hidden></div>
+  <button type="button" id="unpayBtn" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/></svg> Marcar como não efetivado</button>
   <div class="modes" role="group" aria-label="Tipo"><button type="button" data-type="income">Ganho</button><button type="button" data-type="expense">Despesa</button><button type="button" data-type="investment">Investimento</button><button type="button" data-type="transfer">Transferir</button></div>
   <div id="accRow" class="opts2"><label class="mut"><span id="accLabel">Conta</span><select id="acc"></select></label><label class="mut" id="toBox">Para<select id="accTo"></select></label></div>
   <div id="repeatBox">
@@ -664,8 +666,10 @@ function guess(text) {
   }
   return null;
 }
+// sem o ano escrito, vale o mês mais próximo do exibido: "05/01" em dezembro é o janeiro que vem
+const nearYear = month => view.year + (month - view.month > 6 ? -1 : month - view.month < -6 ? 1 : 0);
 function parseDate(d, m, y) {
-  const year = y ? (y.length === 2 ? 2000 + +y : +y) : view.year;
+  const year = y ? (y.length === 2 ? 2000 + +y : +y) : nearYear(m - 1);
   const date = new Date(year, m - 1, +d);
   return date.getMonth() === m - 1 && date.getDate() === +d ? `${year}-${pad(m)}-${pad(d)}` : null;
 }
@@ -678,7 +682,7 @@ function parseLine(line) {
     bday = ORDINALS[word] || parseInt(word, 10);
     if (!bday) return null;
     const month = useful[4] ? MONTH_NAMES.indexOf(norm(useful[4]).trim()) : view.month;
-    date = businessDay(`${view.year}-${pad(month + 1)}-01`, bday);
+    date = businessDay(`${nearYear(month)}-${pad(month + 1)}-01`, bday);
     text = text.replace(useful[0], useful[1] + ' ');
     if (/todo/i.test(useful[2] || '')) rep = { kind: 'rec', freq: 'm' };
   }
@@ -1038,6 +1042,7 @@ function renderForm() {
   if (inSeries) info.push(inSeries.total ? `Parcela ${inSeries.seq + 1} de ${inSeries.total}` : `Recorrente · ${FREQ[inSeries.freq]}`);
   if (editing && form.original.late) info.push(`Efetivado com atraso · venceu ${brDate(form.original.planned)}`);
   if (editing && isPending(form.original)) info.push(form.original.date < today() ? 'Pendente em atraso' : 'Pendente: efetive deslizando na lista');
+  $('unpayBtn').hidden = !editing || isPending(form.original) || !!form.original.adjust;
   $('seriesInfo').hidden = !info.length;
   $('seriesInfo').textContent = info.join(' · ');
   $('repeatBox').hidden = !!inSeries || !!(editing && form.original.adjust);
@@ -1429,6 +1434,21 @@ function revert(id, updatedAt = Date.now()) {
   delete e.planned; delete e.late;
   showMonth(e.date < today() ? today() : e.date);   // atrasado aparece no mês atual
 }
+// volta um efetivado para pendente, com a data do vencimento original
+function unpay(id) {
+  const e = entries.find(x => x.id === id);
+  if (!e || isPending(e) || e.adjust) return;
+  const before = { ...e };
+  e.date = e.planned || e.date;
+  delete e.planned; delete e.late;
+  Object.assign(e, { pending: true, updatedAt: Date.now() });
+  $('entryDlg').close();
+  showMonth(e.date < today() ? today() : e.date);
+  toast('Voltou para não efetivado.', () => {
+    entries = entries.map(x => x.id === id ? before : x);
+    showMonth(before.date);
+  });
+}
 // arrastar: para a direita efetiva um pendente; para a esquerda mostra o botão de excluir
 let drag = null, swallow = 0, held = false, press = null;
 const endPress = () => { clearTimeout(press?.timer); press = null; };
@@ -1642,6 +1662,7 @@ document.addEventListener('click', ev => {
   else if (b.id === 'saldoSave') saveAdjust();
   else if (b.id === 'tutorialStart') { $('tutorialDlg').close(); openForm(); }
   else if (b.id === 'saveBtn') submit();
+  else if (b.id === 'unpayBtn') unpay(form.id);
   else if (b.id === 'newCatBtn') { const c = addCategory($('newCat')); if (c) { form.category = c; form.icon = ''; form.picked = false; renderForm(); } }
   else if (b.id === 'setCatBtn') { if (addCategory($('setCat'))) showSettings(); }
   else if (b.id === 'settingsBtn') { iconCat = ''; showSettings(); }

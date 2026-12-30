@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-agdSAc4yiR56rI+Uoz0EIxZ6uHVYzUzpZMQSacda7s0='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-XB4bkF5hNjNlQcFhseuZ5Gl/vRhHPb12zzHwOvluAhg='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>GranaTexto</title>
@@ -294,10 +294,20 @@ dialog,#infoDlg.max{width:clamp(400px,33.333vw,560px);max-height:calc(100dvh - 2
 #infoDlg.fit:not(.full) .pie{height:auto;max-width:300px;margin:0 auto}
 }
 #entryDlg.full,#noteDlg.full,#infoDlg.full{width:calc(100% - 16px);max-width:none;height:calc(100vh - 16px);height:calc(100dvh - 16px);max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);margin:auto}
+/* senha mestra */
+html.locked body>*:not(#lock){display:none!important}
+#lock{position:fixed;inset:0;display:grid;place-content:center;gap:12px;width:min(320px,calc(100% - 32px));margin:auto;text-align:center}
+#lock input{width:100%;text-align:center}
 </style>
 </head>
 <body>
 <div id="splash" aria-hidden="true"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="10" fill="#34d399"/><path d="M22 10.500C17 6 8.500 8.500 8.500 16S17 26 23 21.500V17h-7" fill="none" stroke="#052e1b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="25" cy="7" r="4" fill="#052e1b"/></svg></div>
+<form id="lock" hidden>
+  <h1>GranaTexto</h1>
+  <input id="lockPass" type="password" autocomplete="current-password" autocapitalize="off" placeholder="Senha mestra" aria-label="Senha mestra" required>
+  <button type="submit" class="primary">Entrar</button>
+  <div class="mut" id="lockMsg" role="status"></div>
+</form>
 <div id="alert" role="alert" hidden></div>
 <main>
   <header>
@@ -2679,7 +2689,32 @@ keepCopy();
 sweepFiles();
 // primeiro acesso: mostra o tutorial uma vez, seja qual for a forma de fechar
 $('tutorialDlg').addEventListener('close', () => { settings.seen = true; save(); });
-if (!settings.seen && !entries.length && !backup.length) $('tutorialDlg').showModal();
+const welcome = () => { if (!settings.seen && !entries.length && !backup.length) $('tutorialDlg').showModal(); };
+// senha mestra no site público: pedida a cada vez que o app é aberto; aqui fica só a derivação dela
+const LOCK = { salt: '94fbffc0de5221c277561c5c3735c966', hash: 'e65782030952952cdee8240619b3d8449dd78763f8362b2854fe9d04e3edc24f' };
+const hex = bytes => [...new Uint8Array(bytes)].map(b => b.toString(16).padStart(2, '0')).join('');
+async function derive(text) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(text), 'PBKDF2', false, ['deriveBits']);
+  const salt = Uint8Array.from(LOCK.salt.match(/../g), h => parseInt(h, 16));
+  return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 600000 }, key, 256));
+}
+const unlocked = () => { try { return sessionStorage.getItem('gt_livre') === LOCK.hash; } catch { return false; } };
+if (/\.github\.io$/.test(location.hostname) && !unlocked()) {
+  document.documentElement.classList.add('locked');
+  $('lock').hidden = false;
+  $('lockPass').focus();
+  $('lock').addEventListener('submit', async ev => {
+    ev.preventDefault();
+    $('lockMsg').textContent = 'Verificando…';
+    if (await derive($('lockPass').value.trim().toLowerCase()) !== LOCK.hash) { $('lockMsg').textContent = 'Senha incorreta.'; return $('lockPass').select(); }
+    try { sessionStorage.setItem('gt_livre', LOCK.hash); } catch {}
+    $('lockPass').value = '';
+    $('lock').hidden = true;
+    document.documentElement.classList.remove('locked');
+    fitValues();
+    welcome();
+  });
+} else welcome();
 window.gtReady = true;
 })();
 </script>

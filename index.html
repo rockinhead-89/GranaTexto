@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-vS+TSHvqu3gMOy83p1QytFb7Q4ccGdJ/w54IhpNsshE='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-LQFeKnkCi85cjGVPDuMm1K3KhD41UBeGlmZqhVjRAUc='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>GranaTexto</title>
@@ -109,18 +109,18 @@ button,summary,select{touch-action:manipulation}
 .tag{color:var(--note);font-weight:700}
 #noteTitle{width:100%;font-weight:700}#launchBtn{width:100%;border-color:var(--note);color:var(--note);font-weight:700}
 .actions.spread{justify-content:space-between}#noteSave{margin-left:auto}
-/* modos de visualização das notas: lista (padrão), blocos e só títulos */
+/* modos de visualização das notas: lista (padrão), blocos e minimalista */
 #viewSel{display:flex;align-items:center;height:100%;padding:0 12px}.prev{width:26px;height:20px;fill:currentColor;flex:none}
 #noteViews{width:252px;grid-template-columns:repeat(3,1fr);gap:4px}
 #noteViews button{flex-direction:column;justify-content:center;gap:6px;padding:8px 4px;border:2px solid transparent;border-radius:12px;font-size:12px;color:var(--mut)}
 #noteViews .prev{width:48px;height:36px}#noteViews .on{color:var(--note);border-color:var(--note);font-weight:700}
-#noteList[data-view=tiles]{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));grid-auto-rows:112px;grid-auto-flow:dense;align-items:stretch;gap:8px;margin-top:8px}
+#noteList[data-view=tiles]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:92px;align-items:stretch;gap:8px;margin-top:8px}
+@media(min-width:600px){#noteList[data-view=tiles]{grid-template-columns:repeat(4,minmax(0,1fr))}}
 #noteList[data-view=tiles] .swipe{margin:0;min-width:0;overflow:hidden;border-radius:14px}
 #noteList[data-view=tiles] .empty{grid-column:1/-1}
-#noteList .swipe.wide{grid-column:span 2}#noteList .swipe.big{grid-area:span 2/span 2}
-#noteList .item.tile{display:flex;flex-direction:column;align-items:stretch;gap:2px;height:100%;padding:10px}
-.tile>.cut{padding-right:20px;flex:none;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}.tile .excerpt{-webkit-line-clamp:2;min-height:0}.big .tile .excerpt{-webkit-line-clamp:9}
-.tile .meta{margin-top:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
+#noteList .item.tile{display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:2px;height:100%;padding:8px 12px}
+.tile>.cut{padding-right:18px}.tile .excerpt{-webkit-line-clamp:1}
+.tile .meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #noteList .tile [data-more]{position:absolute;top:4px;right:2px}
 #noteList[data-view=min] .swipe{margin-top:4px}
 #noteList .item.brief{align-items:center;gap:8px;padding:6px 6px 6px 12px}.brief>.grow{flex:1;min-width:0}.brief .meta{white-space:nowrap}
@@ -181,7 +181,7 @@ dialog .actions button:only-child{width:100%;min-height:44px}
 main{max-width:1360px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 #money{display:grid;grid-template-columns:minmax(0,1fr) clamp(220px,32%,380px);align-items:start;column-gap:14px}
 #months,#summary{grid-column:1/-1}
-#cards{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:84px}#cards [data-card]{padding:8px 12px}
+#cards{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:84px}#noteList[data-view=tiles]{grid-auto-rows:84px}#cards [data-card]{padding:8px 12px}
 .accs{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 #history{min-width:0}#histHead,#chartBtn{margin-top:16px}
 #chartBtn{position:sticky;top:12px;min-width:0}
@@ -213,7 +213,7 @@ main{display:flex;flex-direction:column;height:100vh;height:100dvh;padding-botto
 .kb main{height:auto}
 }
 @media (orientation:landscape) and (min-width:560px) and (max-height:480px){
-#cards{grid-auto-rows:66px}#cards [data-card]{padding:4px 8px}#cards b{font-size:15px}
+#cards,#noteList[data-view=tiles]{grid-auto-rows:66px}#cards [data-card]{padding:4px 8px}#cards b{font-size:15px}
 .accs button{height:46px}#accounts,#histHead,#chartBtn{margin-top:10px}
 #bar{gap:0;padding:6px}#bar button{padding:2px 0}#bar #fab{width:44px;height:44px}
 }
@@ -298,7 +298,7 @@ main{display:flex;flex-direction:column;height:100vh;height:100dvh;padding-botto
     <div class="row"><h2>Notas</h2><span class="mut" id="noteCount"></span></div>
     <div class="searchrow">
       <input id="noteSearch" type="search" placeholder="Buscar nas notas" aria-label="Buscar nas notas">
-      <details id="viewBox"><summary id="viewSel"></summary><div class="pop" id="noteViews" role="group" aria-label="Visualização das notas"><button type="button" data-view="list"><svg class="prev" viewBox="0 0 40 30" aria-hidden="true"><rect x="1" y="1" width="38" height="8" rx="2"/><rect x="1" y="11" width="38" height="8" rx="2"/><rect x="1" y="21" width="38" height="8" rx="2"/></svg><span>Lista</span></button><button type="button" data-view="tiles"><svg class="prev" viewBox="0 0 40 30" aria-hidden="true"><rect x="1" y="1" width="18" height="18" rx="2"/><rect x="21" y="1" width="8" height="8" rx="2"/><rect x="31" y="1" width="8" height="8" rx="2"/><rect x="21" y="11" width="18" height="8" rx="2"/><rect x="1" y="21" width="18" height="8" rx="2"/><rect x="21" y="21" width="18" height="8" rx="2"/></svg><span>Blocos</span></button><button type="button" data-view="min"><svg class="prev" viewBox="0 0 40 30" aria-hidden="true"><rect x="1" y="3" width="27" height="3" rx="2"/><rect x="32" y="3" width="7" height="3" rx="2"/><rect x="1" y="10" width="27" height="3" rx="2"/><rect x="32" y="10" width="7" height="3" rx="2"/><rect x="1" y="17" width="27" height="3" rx="2"/><rect x="32" y="17" width="7" height="3" rx="2"/><rect x="1" y="24" width="27" height="3" rx="2"/><rect x="32" y="24" width="7" height="3" rx="2"/></svg><span>Títulos</span></button></div></details>
+      <details id="viewBox"><summary id="viewSel"></summary><div class="pop" id="noteViews" role="group" aria-label="Visualização das notas"><button type="button" data-view="list"><svg class="prev" viewBox="0 0 40 30" aria-hidden="true"><rect x="1" y="1" width="38" height="8" rx="2"/><rect x="1" y="11" width="38" height="8" rx="2"/><rect x="1" y="21" width="38" height="8" rx="2"/></svg><span>Lista</span></button><button type="button" data-view="tiles"><svg class="prev" viewBox="0 0 40 30" aria-hidden="true"><rect x="1" y="1" width="18" height="8" rx="2"/><rect x="21" y="1" width="18" height="8" rx="2"/><rect x="1" y="11" width="18" height="8" rx="2"/><rect x="21" y="11" width="18" height="8" rx="2"/><rect x="1" y="21" width="18" height="8" rx="2"/><rect x="21" y="21" width="18" height="8" rx="2"/></svg><span>Blocos</span></button><button type="button" data-view="min"><svg class="prev" viewBox="0 0 40 30" aria-hidden="true"><rect x="1" y="3" width="27" height="3" rx="2"/><rect x="32" y="3" width="7" height="3" rx="2"/><rect x="1" y="10" width="27" height="3" rx="2"/><rect x="32" y="10" width="7" height="3" rx="2"/><rect x="1" y="17" width="27" height="3" rx="2"/><rect x="32" y="17" width="7" height="3" rx="2"/><rect x="1" y="24" width="27" height="3" rx="2"/><rect x="32" y="24" width="7" height="3" rx="2"/></svg><span>Minimalista</span></button></div></details>
     </div>
     <div id="noteList"></div>
   </div>
@@ -2140,11 +2140,8 @@ function renderNotes() {
       entries.some(e => e.noteId === n.id) ? (n.sent ? 'lançada' : 'vinculada') : ''].filter(Boolean).join(' · ');
     const title = `<div class="cut"><b>${esc(n.title || 'Sem título')}</b></div>`, excerpt = n.body ? `<div class="excerpt">${esc(n.body.slice(0, 240))}</div>` : '';
     const more = `${moreButton}${ui('left')}</button>`;
-    let size = '', cls = '', inner;
+    let cls = '', inner;
     if (view === 'tiles') {
-      // o tamanho do bloco acompanha o conteúdo
-      const lines = n.body.split('\n').filter(l => l.trim()).length;
-      size = lines >= 5 || n.body.length > 160 ? ' big' : lines >= 3 || n.body.length > 40 ? ' wide' : '';
       cls = ' tile';
       inner = `${title}${excerpt}<div class="mut meta">${[date, marks].filter(Boolean).join(' · ')}</div>${more}`;
     } else if (view === 'min') {
@@ -2152,7 +2149,7 @@ function renderNotes() {
       inner = `<div class="grow">${title}</div><div class="mut meta">${[marks, date].filter(Boolean).join(' · ')}</div>${more}`;
     } else inner = `${ui('note')}<div class="grow">${title}
       ${excerpt}<div class="mut">${date}${clip && ` · ${clip}`}${tag}</div></div>${more}`;
-    return `<div class="swipe${size}"><div class="opts"><button type="button" class="act-del" data-delnote="${esc(n.id)}" title="Excluir" aria-label="Excluir nota">${ui('trash')}</button></div>
+    return `<div class="swipe"><div class="opts"><button type="button" class="act-del" data-delnote="${esc(n.id)}" title="Excluir" aria-label="Excluir nota">${ui('trash')}</button></div>
       <div class="item note${cls}" data-note="${esc(n.id)}" tabindex="0" role="button">${inner}</div></div>`;
   }).join('') || '<div class="empty">Nenhuma nota. Toque em + para escrever.</div>';
 }

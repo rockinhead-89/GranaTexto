@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-xKZ0X5Rfdx/neC11taZsGeq3eqkw8sX//1yj+12jWLQ='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-LFePe/Qvh0C8MLWAyp3A8OVTnAQfSF1rabAspCuArtE='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>GranaTexto</title>
@@ -297,6 +297,7 @@ dialog,#infoDlg.max{width:clamp(400px,33.333vw,560px);max-height:calc(100dvh - 2
 #infoDlg.fit:not(.full) .pie{height:auto;max-width:300px;margin:0 auto}
 }
 #entryDlg.full,#noteDlg.full,#infoDlg.full{width:calc(100% - 16px);max-width:none;height:calc(100vh - 16px);height:calc(100dvh - 16px);max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);margin:auto}
+#profileName{display:block;width:100%;margin-top:4px}
 #invDlg label.mut{display:grid;gap:3px;margin-top:8px;min-width:0}#invDlg label.li{display:flex}#invDlg input:not([type=checkbox]),#invDlg select{width:100%}#invDlg .opts2{align-items:end}
 /* aviso de vencimento e calendário */
 #strip{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}#strip:has(>[hidden]+[hidden]){display:none}#strip>button{flex:1 1 280px;min-width:0}
@@ -709,7 +710,7 @@ function load() {
       series[id] = { freq: s.freq, start: s.start, day: parseInt(s.day, 10) || parts(s.start)[2], bday: parseInt(s.bday, 10) || 0, n: Math.max(1, parseInt(s.n, 10) || 1), stop: !!s.stop, tpl: tplOf(tpl) };
   }
   const saved = read(KEY.settings, {});
-  settings = { cumulativeBalance: !!saved.cumulativeBalance, ai: saved.ai !== false, autoFile: saved.autoFile !== false, seen: !!saved.seen, theme: ['light', 'system'].includes(saved.theme) ? saved.theme : 'dark', noteView: ['tiles', 'min'].includes(saved.noteView) ? saved.noteView : 'list', weekStart: saved.weekStart === 1 ? 1 : 0, remind: [1, 3, 7].includes(saved.remind) ? saved.remind : 3, goal: Math.max(0, Number(saved.goal) || 0) };
+  settings = { cumulativeBalance: !!saved.cumulativeBalance, ai: saved.ai !== false, autoFile: saved.autoFile !== false, seen: !!saved.seen, theme: ['light', 'system'].includes(saved.theme) ? saved.theme : 'dark', noteView: ['tiles', 'min'].includes(saved.noteView) ? saved.noteView : 'list', weekStart: saved.weekStart === 1 ? 1 : 0, remind: [1, 3, 7].includes(saved.remind) ? saved.remind : 3, goal: Math.max(0, Number(saved.goal) || 0), name: String(saved.name || '').trim().slice(0, 30) };
   accounts = read(KEY.accounts, []).filter(a => a && typeof a.id === 'string' && typeof a.name === 'string' && a.name.trim()).map(a => ({ id: a.id.slice(0, 40), name: a.name.trim().slice(0, 30), ...(a.icon && { icon: String(a.icon).slice(0, 16) }), ...(a.hold === true && { hold: true }) }));
   if (!accounts.length) accounts = [{ id: 'bank', name: 'Conta' }, { id: 'wallet', name: 'Carteira' }];
   notes = read(KEY.notes, []).map(cleanNote).filter(Boolean);
@@ -1837,6 +1838,7 @@ for (const id of ['entryDlg', 'noteDlg', 'infoDlg']) {
 }
 
 const PAGES = [
+  ['profile', 'Perfil', 'Seu nome no app', '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.500-6 8-6s8 2 8 6"/>'],
   ['prefs', 'Preferências', 'Saldo acumulativo e IA local', '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3" class="f"/><circle cx="8" cy="17" r="3" class="f"/>'],
   ['cats', 'Categorias e ícones', 'Criar categorias e trocar ícones', '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2" class="f"/><rect x="4" y="13" width="7" height="7" rx="2" class="f"/><rect x="13" y="13" width="7" height="7" rx="2"/>'],
   ['data', 'Dados e backup', 'Backup, exportação, itens excluídos', '<path d="M12 3v12M7 11l5 5 5-5M4 20h16"/>']
@@ -1857,6 +1859,8 @@ function showSettings(page = settingsPage) {
   const toggle = (id, on, title, text) => `<label class="li"><span class="grow">${title}<span class="mut">${text}</span></span><input type="checkbox" role="switch" id="${id}" ${on ? 'checked' : ''}></label>`;
   const action = (id, icon, title, text) => `<button type="button" id="${id}" class="li">${icon}<span class="grow">${title}<span class="mut">${text}</span></span></button>`;
   const body = {
+    profile: () => `<label class="mut field2">Seu nome<input id="profileName" maxlength="30" autocapitalize="words" autocomplete="name" value="${esc(settings.name)}" placeholder="Como quer ser chamado"></label>
+     <p class="mut">Fica salvo só neste aparelho e vai junto no backup. Ainda não há login nem sincronização entre aparelhos.</p>`,
     prefs: () => `${toggle('cumulative', settings.cumulativeBalance, 'Saldo acumulativo', 'Soma o saldo dos meses anteriores.')}
      <label class="li"><span class="grow">Aviso de contas<span class="mut">Quantos dias antes do vencimento.</span></span><select id="remind">${[1, 3, 7].map(n => `<option value="${n}"${settings.remind === n ? ' selected' : ''}>${plural(n, 'dia', 'dias')}</option>`).join('')}</select></label>
      ${toggle('aiToggle', settings.ai, 'IA local', 'Aprende com suas escolhas, só neste navegador.')}
@@ -1882,7 +1886,7 @@ function showSettings(page = settingsPage) {
      ${action('clearBtn', ui('trash'), '<span class="out">Limpar tudo</span>', 'Apaga os dados deste navegador.')}`
   }[page];
   const found = PAGES.find(p => p[0] === page);
-  openInfo(found ? found[1] : 'Configurações', found ? backLink('', 'Configurações') + body() : PAGES.map(pageLink).join('') + themeButton('li'), 'settings');
+  openInfo(found ? found[1] : 'Configurações', found ? backLink('', 'Configurações') + body() : PAGES.map(p => p[0] === 'profile' && settings.name ? pageLink([p[0], esc(settings.name), 'Perfil', p[3]]) : pageLink(p)).join('') + themeButton('li'), 'settings');
 }
 /* ---------- gráfico (SVG puro) ---------- */
 const TINTS = ['#fb7185','#fbbf24','#a78bfa','#38bdf8','#2dd4bf','#f472b6','#a3e635','#fb923c','#818cf8','#94a3b8'];
@@ -2405,6 +2409,7 @@ document.addEventListener('click', ev => {
   else if (b.id === 'clearBtn') clearAll();
 });
 $('infoBody').addEventListener('change', ev => {
+  if (ev.target.id === 'profileName') { settings.name = ev.target.value.trim().slice(0, 30); save(); }
   if (ev.target.id === 'goal') { const v = ev.target.value.trim(); settings.goal = v ? Math.max(0, amountOf(v) || 0) : 0; save(); render(); showSpend(); }
   if (ev.target.id === 'remind') { settings.remind = +ev.target.value; save(); render(); }
   if (ev.target.id === 'aiToggle') { settings.ai = ev.target.checked; save(); }

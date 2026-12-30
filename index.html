@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-Q0oKX/748LnRSreZ/DOuFkO+d3u+RzMyu2IaglDFjoA='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-wY7C6sec6QJrQ3/S9qr82AzTQrPqxtgQ/MZeAJvIfZ8='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>GranaTexto</title>
@@ -297,6 +297,13 @@ dialog,#infoDlg.max{width:clamp(400px,33.333vw,560px);max-height:calc(100dvh - 2
 #infoDlg.fit:not(.full) .pie{height:auto;max-width:300px;margin:0 auto}
 }
 #entryDlg.full,#noteDlg.full,#infoDlg.full{width:calc(100% - 16px);max-width:none;height:calc(100vh - 16px);height:calc(100dvh - 16px);max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);margin:auto}
+/* aviso de vencimento e calendário */
+#due{display:flex;align-items:center;gap:10px;width:100%;margin-bottom:8px;text-align:left;border-color:var(--warn);color:var(--warn)}#due .ic{width:20px;height:20px;flex:none}#due .grow{display:grid;color:var(--txt)}#due.late{border-color:var(--out);color:var(--out)}
+#calBtn{display:grid;place-items:center}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin-top:8px}.cal>span{text-align:center}
+.cal button{display:flex;flex-direction:column;align-items:stretch;gap:1px;min-height:54px;min-width:0;padding:3px 2px;border-radius:8px;overflow:hidden;text-align:center}
+.cal button.today b{color:var(--in)}.cal button.on{border:2px solid var(--in)}
+.cal .tag{display:block;overflow:hidden;white-space:nowrap;font-size:9px;line-height:1.35;border-radius:3px;background:var(--line)}.cal .tag.wait{background:none;border:1px dashed}
 /* situação do lançamento e ordem do histórico */
 .title .st{flex:none;display:grid;place-items:center;width:22px;height:22px;margin-right:4px;padding:0;border:1.5px solid;border-radius:50%;background:none;line-height:0}
 .title .st .ic{width:13px;height:13px}.st.done{color:var(--in);background:color-mix(in srgb,var(--in) 14%,transparent)}.st.next{color:var(--inv)}.st.late{color:var(--out);background:color-mix(in srgb,var(--out) 16%,transparent)}
@@ -325,13 +332,15 @@ html.locked body>*:not(#lock){display:none!important}
 <main>
   <header>
     <h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect class="lg" width="32" height="32" rx="10" fill="#34d399"/><path d="M22 10.5C17 6 8.500 8.500 8.500 16S17 26 23 21.500V17h-7" fill="none" stroke="#052e1b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle class="dot" cx="25" cy="7" r="4" fill="#052e1b"/></svg><span class="g">Grana</span><span class="t">Texto</span></h1>
+    <span class="head-btns"><button type="button" id="calBtn" aria-label="Calendário" title="Calendário"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01"/></svg></button>
     <details id="menu"><summary aria-label="Menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h11M4 18h16"/></svg></summary>
       <div class="pop" id="menuPop"></div>
-    </details>
+    </details></span>
   </header>
   <div id="money">
   <nav id="months" aria-label="Mês"></nav>
   <div id="summary">
+  <button type="button" id="due" hidden></button>
   <section id="cards"></section>
   <section id="accounts" aria-label="Saldo por conta"></section>
   </div>
@@ -677,7 +686,7 @@ function load() {
       series[id] = { freq: s.freq, start: s.start, day: parseInt(s.day, 10) || parts(s.start)[2], bday: parseInt(s.bday, 10) || 0, n: Math.max(1, parseInt(s.n, 10) || 1), stop: !!s.stop, tpl: tplOf(tpl) };
   }
   const saved = read(KEY.settings, {});
-  settings = { cumulativeBalance: !!saved.cumulativeBalance, ai: saved.ai !== false, autoFile: saved.autoFile !== false, seen: !!saved.seen, theme: ['light', 'system'].includes(saved.theme) ? saved.theme : 'dark', noteView: ['tiles', 'min'].includes(saved.noteView) ? saved.noteView : 'list' };
+  settings = { cumulativeBalance: !!saved.cumulativeBalance, ai: saved.ai !== false, autoFile: saved.autoFile !== false, seen: !!saved.seen, theme: ['light', 'system'].includes(saved.theme) ? saved.theme : 'dark', noteView: ['tiles', 'min'].includes(saved.noteView) ? saved.noteView : 'list', weekStart: saved.weekStart === 1 ? 1 : 0, remind: [1, 3, 7].includes(saved.remind) ? saved.remind : 3 };
   accounts = read(KEY.accounts, []).filter(a => a && typeof a.id === 'string' && typeof a.name === 'string' && a.name.trim()).map(a => ({ id: a.id.slice(0, 40), name: a.name.trim().slice(0, 30), ...(a.icon && { icon: String(a.icon).slice(0, 16) }), ...(a.hold === true && { hold: true }) }));
   if (!accounts.length) accounts = [{ id: 'bank', name: 'Conta' }, { id: 'wallet', name: 'Carteira' }];
   notes = read(KEY.notes, []).map(cleanNote).filter(Boolean);
@@ -1142,6 +1151,7 @@ function render() {
   $('accounts').innerHTML = `<div class="row acchead"><b>Contas</b><button type="button" data-acc="" aria-label="Nova conta">${ui('plus')} Nova</button></div><div class="accs">` + accounts.map(a =>
     `<button type="button" data-acc="${esc(a.id)}"${a.hold ? ' class="held" title="Conta separada: não soma no saldo"' : ''}>${ico(faceOf(a))}<span class="grow"><span class="mut cut">${esc(a.name)}</span><b class="cut${held[a.id] < 0 ? ' out' : ''}">${money(held[a.id])}</b></span></button>`).join('') + '</div>';
   fitValues();
+  renderDue();
   renderList();
   renderChartCard();
   renderNotes();
@@ -1537,7 +1547,7 @@ function openDetail(id, back = null) {
      <dl class="dl">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
      <label class="mut field2">Anotação<textarea id="detailMemo" rows="1" maxlength="2000" autocapitalize="sentences" placeholder="Escreva uma anotação">${esc(e.memo || '')}</textarea></label>
      <div class="files">${fileRows(e.files || [], '')}${note ? `<button type="button" data-opennote="${esc(note.id)}">Abrir nota: ${esc(note.title || 'Sem título')}</button>` : ''}</div>
-     <div class="btns" style="margin-top:12px">${pending ? (e.type === 'expense' && !e.transfer ? button('pay', 'Pagar', 'primary') : button('effect', 'Efetivar hoje', 'primary')) : e.adjust ? '' : button('unpay', 'Não efetivado')}${button('edit', 'Editar')}${button('del', 'Excluir', 'danger')}</div>`, 'entry');
+     <div class="btns" style="margin-top:12px">${pending ? (e.type === 'expense' && !e.transfer ? button('pay', 'Pagar', 'primary') : button('effect', 'Efetivar hoje', 'primary')) : e.adjust ? '' : button('unpay', 'Não efetivado')}${pending ? button('ics', 'Lembrar na agenda') : ''}${button('edit', 'Editar')}${button('del', 'Excluir', 'danger')}</div>`, 'entry');
   grow($('detailMemo'));
 }
 function saveMemo() {
@@ -1552,6 +1562,7 @@ function detailAction(act) {
   if (act === 'back') return detailBack?.();
   if (!e) return;
   if (act === 'pay') return openPay(e);
+  if (act === 'ics') return remindFile(e);
   if (act === 'effect') { effect(e.id); return openDetail(e.id, detailBack); }
   $('infoDlg').close();
   if (act === 'unpay') return unpay(e.id);
@@ -1601,9 +1612,9 @@ $('infoBody').addEventListener('click', ev => {
   const act = ev.target.closest('[data-do]'), edit = ev.target.closest('[data-accedit]'), item = ev.target.closest('.item');
   if (act) return detailAction(act.dataset.do);
   if (edit) { $('infoDlg').close(); return openAccount(edit.dataset.accedit); }
-  if (!item || ev.target.closest('button') || (infoMode !== 'account' && infoMode !== 'card')) return;
+  if (!item || ev.target.closest('button') || !['account', 'card', 'calendar'].includes(infoMode)) return;
   const id = accView, mode = infoMode, title = $('infoTitle').textContent, html = $('infoBody').innerHTML;
-  openDetail(item.dataset.id, mode === 'account' ? () => showAccount(id) : () => openInfo(title, html, mode));
+  openDetail(item.dataset.id, mode === 'account' ? () => showAccount(id) : mode === 'calendar' ? showCalendar : () => openInfo(title, html, mode));
 });
 $('infoBody').addEventListener('change', ev => { if (ev.target.id === 'detailMemo') saveMemo(); });
 $('infoDlg').addEventListener('cancel', saveMemo);
@@ -1612,6 +1623,58 @@ $('payDlg').addEventListener('click', ev => {
   if (frac && e) $('payValue').value = signed(Math.round(e.value * frac.dataset.frac * 100) / 100);
   if (ev.target.closest('#payBtn')) pay();
 });
+
+/* ---------- aviso de contas vencendo ---------- */
+const dueList = () => entries.filter(e => e.type === 'expense' && !e.transfer && isPending(e) && e.date <= addDays(today(), settings.remind))
+  .sort((a, b) => a.date.localeCompare(b.date));
+function dueDay(date) {
+  const now = today();
+  return date < now ? 'atrasada' : date === now ? 'hoje' : date === addDays(now, 1) ? 'amanhã' : brDate(date).slice(0, 5);
+}
+function renderDue() {
+  const list = dueList(), late = list.filter(e => e.date < today()).length;
+  $('due').hidden = !list.length;
+  if (!list.length) return;
+  const next = list.find(e => e.date >= today()) || list[0];
+  $('due').classList.toggle('late', !!late);
+  $('due').innerHTML = `${ui('alert')}<span class="grow"><b class="cut">${plural(list.length, 'conta vencendo', 'contas vencendo')} · ${money(list.reduce((n, e) => n + e.value, 0))}</b><span class="mut cut">${late ? `${plural(late, 'atrasada', 'atrasadas')} · ` : ''}${esc(next.description)}: ${dueDay(next.date)}</span></span>${ui('right')}`;
+}
+const showDue = () => openInfo('Contas a vencer', dueList().map(e => itemHtml(e, '')).join('') || '<div class="empty">Nenhuma conta vencendo.</div>', 'card');
+// lembrete na agenda do aparelho: toca mesmo com o app fechado
+function remindFile(e) {
+  const text = v => String(v).replace(/[\\;,]/g, '\\$&').replace(/\n/g, '\\n'), day = d => d.replace(/-/g, '');
+  const title = text(`Pagar ${e.description} (${money(e.value)})`);
+  const alarm = trigger => ['BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${title}`, `TRIGGER:${trigger}`, 'END:VALARM'];
+  saveFile(`lembrete_${e.date}.ics`, ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//GranaTexto//PT-BR', 'BEGIN:VEVENT', `UID:${e.id}@granatexto`,
+    `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, '')}`, `DTSTART;VALUE=DATE:${day(e.date)}`, `DTEND;VALUE=DATE:${day(addDays(e.date, 1))}`, `SUMMARY:${title}`,
+    ...alarm('-PT15H'), ...alarm('PT9H'), 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n'), 'text/calendar;charset=utf-8');
+}
+
+/* ---------- calendário ---------- */
+const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+let cal = { month: '', day: '' };
+function showCalendar() {
+  const [y, m] = cal.month.split('-').map(Number), total = new Date(y, m, 0).getDate();
+  const offset = (new Date(y, m - 1, 1).getDay() - settings.weekStart + 7) % 7, by = {};
+  for (const e of entries) if (e.date.startsWith(cal.month)) (by[e.date] ||= []).push(e);
+  const cells = Array.from({ length: total }, (_, i) => {
+    const date = `${cal.month}-${pad(i + 1)}`, list = by[date] || [];
+    const tags = list.slice(0, 2).map(e => `<span class="tag ${e.transfer ? '' : CLS[e.type]}${isPending(e) ? ' wait' : ''}">${esc(e.description)}</span>`).join('');
+    return `<button type="button" data-calday="${date}" class="${date === today() ? 'today ' : ''}${date === cal.day ? 'on' : ''}" aria-label="${brDate(date)}, ${plural(list.length, 'lançamento', 'lançamentos')}"><b>${i + 1}</b>${tags}${list.length > 2 ? `<span class="tag">+${list.length - 2}</span>` : ''}</button>`;
+  }).join('');
+  const day = sorted(by[cal.day] || []);
+  openInfo('Calendário',
+    `<div class="row"><button type="button" data-calstep="-1" aria-label="Mês anterior">${ui('left')}</button><b>${MONTHS[m - 1]} ${y}</b><button type="button" data-calstep="1" aria-label="Próximo mês">${ui('right')}</button></div>
+     <div class="modes" role="group" aria-label="Início da semana">${[['0', 'Dom a Sáb'], ['1', 'Seg a Dom']].map(([k, l]) => `<button type="button" data-week="${k}" class="${settings.weekStart === +k ? 'on' : ''}">${l}</button>`).join('')}</div>
+     <div class="cal">${Array.from({ length: 7 }, (_, i) => `<span class="mut">${WEEKDAYS[(i + settings.weekStart) % 7]}</span>`).join('')}${'<span></span>'.repeat(offset)}${cells}</div>
+     <h3 class="sec">${cal.day ? brDate(cal.day) : 'Toque em um dia'}</h3>
+     ${day.map(e => itemHtml(e, '')).join('') || (cal.day ? '<div class="empty">Nenhum lançamento neste dia.</div>' : '')}`, 'calendar');
+}
+function openCalendar() {
+  const month = monthKey();
+  cal = { month, day: today().startsWith(month) ? today() : '' };
+  showCalendar();
+}
 
 /* ---------- maximizar e restaurar janelas ---------- */
 function setFull(dlg, on) {
@@ -1652,6 +1715,7 @@ function showSettings(page = settingsPage) {
   const action = (id, icon, title, text) => `<button type="button" id="${id}" class="li">${icon}<span class="grow">${title}<span class="mut">${text}</span></span></button>`;
   const body = {
     prefs: () => `${toggle('cumulative', settings.cumulativeBalance, 'Saldo acumulativo', 'Soma o saldo dos meses anteriores.')}
+     <label class="li"><span class="grow">Aviso de contas<span class="mut">Quantos dias antes do vencimento.</span></span><select id="remind">${[1, 3, 7].map(n => `<option value="${n}"${settings.remind === n ? ' selected' : ''}>${plural(n, 'dia', 'dias')}</option>`).join('')}</select></label>
      ${toggle('aiToggle', settings.ai, 'IA local', 'Aprende com suas escolhas, só neste navegador.')}
      ${action('forgetBtn', ui('undo'), 'Apagar aprendizado', 'A IA volta ao padrão.')}`,
     cats: () => `<h3 class="sec">Categorias personalizadas</h3>
@@ -2162,6 +2226,11 @@ document.addEventListener('click', ev => {
   else if (b.id === 'navChart') { setSpace('money'); $('chartBtn').click(); }
   else if (b.id === 'navSettings') { iconCat = ''; showSettings(''); }
   else if (d.effect) effect(d.effect);
+  else if (b.id === 'calBtn') openCalendar();
+  else if (b.id === 'due') showDue();
+  else if (d.calstep) { cal = { month: addMonths(cal.month + '-01', +d.calstep).slice(0, 7), day: '' }; showCalendar(); }
+  else if (d.calday) { cal.day = d.calday; showCalendar(); }
+  else if (d.week) { settings.weekStart = +d.week; save(); showCalendar(); }
   else if (d.dot) { const box = b.closest('.saldo').querySelector('.slides'); box.scrollTo({ left: +d.dot * box.clientWidth, behavior: 'smooth' }); }
   else if ('acc' in d) d.acc ? showAccount(d.acc) : openAccount('');
   else if (b.id === 'accSave') saveAccount();
@@ -2188,6 +2257,7 @@ document.addEventListener('click', ev => {
   else if (b.id === 'clearBtn') clearAll();
 });
 $('infoBody').addEventListener('change', ev => {
+  if (ev.target.id === 'remind') { settings.remind = +ev.target.value; save(); render(); }
   if (ev.target.id === 'aiToggle') { settings.ai = ev.target.checked; save(); }
   if (ev.target.id === 'autoFile') { settings.autoFile = ev.target.checked; save(); }
   if (ev.target.id === 'cumulative') { settings.cumulativeBalance = ev.target.checked; save(); render(); }

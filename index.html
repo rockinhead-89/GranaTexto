@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-1OM4HoJB/Ae+Rp6SI5ieR8bEfny3rS/2bCgfWM2OmZs='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-5F1CrPfkrC7L4NSPEvevundrqvgKkelDltu1LQzFmaA='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>GranaTexto</title>
@@ -179,7 +179,7 @@ main{position:relative;padding-top:10px;padding-bottom:16px;padding-right:calc(9
 header{min-height:40px}
 #months{position:absolute;top:12px;left:calc(50% - 38px);transform:translateX(-50%);margin:0;white-space:nowrap}
 #money{margin-top:10px}
-#bar{left:auto;right:calc(max(0px,(100% - 1360px) / 2) + 10px + env(safe-area-inset-right,0px));top:50%;bottom:auto;transform:translateY(-50%);flex-direction:column;width:72px;gap:4px;padding:8px 6px}
+#bar{left:auto;right:calc(max(0px,(100% - 1360px) / 2) + 10px + env(safe-area-inset-right,0px));top:50%;bottom:auto;transform:translateY(-50%);flex-direction:column;width:72px;gap:4px;padding:8px 6px;max-height:calc(100% - 16px);overflow-y:auto;scrollbar-width:none}
 #bar button{flex:none;width:100%}#bar #fab{width:52px;height:52px;order:-1}
 #toast{bottom:14px}
 .kb main{padding-bottom:var(--kbh)}
@@ -1975,8 +1975,11 @@ function fitKeyboard() {
   root.style.setProperty('--kbh', `${covered}px`);
   // teclado detectado se cobre a página ou se a área encolheu (a largura muda ao girar o aparelho)
   if (screenArea.width !== areaWidth) { areaWidth = screenArea.width; fullHeight = 0; }
-  fullHeight = Math.max(fullHeight, height * screenArea.scale);
-  root.classList.toggle('kb', covered > 120 || height * screenArea.scale < fullHeight * .8);
+  // sem campo em foco não há teclado: redimensionar a janela não pode esconder a barra
+  const editing = typing() && matchMedia('(pointer:coarse)').matches;
+  fullHeight = editing ? Math.max(fullHeight, height * screenArea.scale) : height * screenArea.scale;
+  root.classList.toggle('kb', editing && (covered > 120 || height * screenArea.scale < fullHeight * .8));
+  if (!editing) root.classList.remove('typing');
   if (height > areaHeight + 120 && areaHeight) root.classList.remove('typing');   // teclado fechado
   // só rola quando a área diminui, para não disputar com a rolagem do usuário
   if (height < areaHeight) { clearTimeout(fieldTimer); fieldTimer = setTimeout(showField, 100); }
@@ -1993,7 +1996,7 @@ document.addEventListener('focusin', () => {
   clearTimeout(fieldTimer); fieldTimer = setTimeout(showField, 300);
 });
 // espera o toque terminar antes de devolver a janela ao centro
-document.addEventListener('focusout', () => setTimeout(() => { if (!typing()) document.documentElement.classList.remove('typing'); }, 300));
+document.addEventListener('focusout', () => setTimeout(() => { if (!typing()) { document.documentElement.classList.remove('typing', 'kb'); } }, 300));
 // mantém várias abas em sincronia
 window.addEventListener('storage', () => { load(); render(); if ($('infoDlg').open && infoMode === 'backup') showBackup(); });
 

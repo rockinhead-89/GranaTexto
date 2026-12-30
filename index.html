@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-5F1CrPfkrC7L4NSPEvevundrqvgKkelDltu1LQzFmaA='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-X85hn7uUkIC8P46CpvV4i4ppzldQlF32sXb1gjJfcTI='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>GranaTexto</title>
@@ -109,6 +109,18 @@ button,summary,select{touch-action:manipulation}
 .tag{color:var(--note);font-weight:700}
 #noteTitle{width:100%;font-weight:700}#launchBtn{width:100%;border-color:var(--note);color:var(--note);font-weight:700}
 .actions.spread{justify-content:space-between}#noteSave{margin-left:auto}
+/* modos de visualização das notas: lista (padrão), blocos e só títulos */
+#noteViews button{font-size:13px}#noteViews .on{color:var(--note)}
+#noteList[data-view=tiles]{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));grid-auto-rows:112px;grid-auto-flow:dense;align-items:stretch;gap:8px;margin-top:8px}
+#noteList[data-view=tiles] .swipe{margin:0;min-width:0;overflow:hidden;border-radius:14px}
+#noteList[data-view=tiles] .empty{grid-column:1/-1}
+#noteList .swipe.wide{grid-column:span 2}#noteList .swipe.big{grid-area:span 2/span 2}
+#noteList .item.tile{display:flex;flex-direction:column;align-items:stretch;gap:2px;height:100%;padding:10px}
+.tile>.cut{padding-right:20px;flex:none;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}.tile .excerpt{-webkit-line-clamp:2;min-height:0}.big .tile .excerpt{-webkit-line-clamp:9}
+.tile .meta{margin-top:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
+#noteList .tile [data-more]{position:absolute;top:4px;right:2px}
+#noteList[data-view=min] .swipe{margin-top:4px}
+#noteList .item.brief{align-items:center;gap:8px;padding:6px 6px 6px 12px}.brief>.grow{flex:1;min-width:0}.brief .meta{white-space:nowrap}
 /* contas */
 .field2{display:grid;gap:4px}.field2 select{color:var(--txt)}
 #accName{width:100%}#accTools{flex-wrap:wrap}
@@ -282,6 +294,7 @@ main{display:flex;flex-direction:column;height:100vh;height:100dvh;padding-botto
   <div id="notes" hidden>
     <div class="row"><h2>Notas</h2><span class="mut" id="noteCount"></span></div>
     <input id="noteSearch" type="search" placeholder="Buscar nas notas" aria-label="Buscar nas notas">
+    <div class="modes" id="noteViews" role="group" aria-label="Visualização das notas"><button type="button" data-view="list">Lista</button><button type="button" data-view="tiles">Blocos</button><button type="button" data-view="min">Títulos</button></div>
     <div id="noteList"></div>
   </div>
 </main>
@@ -591,7 +604,7 @@ function load() {
       series[id] = { freq: s.freq, start: s.start, day: parseInt(s.day, 10) || parts(s.start)[2], bday: parseInt(s.bday, 10) || 0, n: Math.max(1, parseInt(s.n, 10) || 1), stop: !!s.stop, tpl: tplOf(tpl) };
   }
   const saved = read(KEY.settings, {});
-  settings = { cumulativeBalance: !!saved.cumulativeBalance, ai: saved.ai !== false, autoFile: saved.autoFile !== false, seen: !!saved.seen, theme: ['light', 'system'].includes(saved.theme) ? saved.theme : 'dark' };
+  settings = { cumulativeBalance: !!saved.cumulativeBalance, ai: saved.ai !== false, autoFile: saved.autoFile !== false, seen: !!saved.seen, theme: ['light', 'system'].includes(saved.theme) ? saved.theme : 'dark', noteView: ['tiles', 'min'].includes(saved.noteView) ? saved.noteView : 'list' };
   accounts = read(KEY.accounts, []).filter(a => a && typeof a.id === 'string' && typeof a.name === 'string' && a.name.trim()).map(a => ({ id: a.id.slice(0, 40), name: a.name.trim().slice(0, 30), ...(a.icon && { icon: String(a.icon).slice(0, 16) }) }));
   if (!accounts.length) accounts = [{ id: 'bank', name: 'Conta' }, { id: 'wallet', name: 'Carteira' }];
   notes = read(KEY.notes, []).map(cleanNote).filter(Boolean);
@@ -2101,16 +2114,38 @@ function setSpace(name) {
 const moneyLines = body => body.split('\n').filter(l => !/^\s*✓/.test(l) && /r\$\s*\d|\d[.,]\d{2}(?!\d)|\s\d+([.,]\d+)?\s*$/i.test(l) && parseLine(l.trim()));
 const launchText = list => `${plural(list.length, 'valor', 'valores')} · ${money(list.reduce((n, l) => n + parseLine(l.trim()).value, 0))}`;
 function renderNotes() {
-  const q = norm($('noteSearch').value).trim();
+  const q = norm($('noteSearch').value).trim(), view = settings.noteView;
   const list = notes.filter(n => norm(n.title + ' ' + n.body).includes(q)).sort((a, b) => b.updatedAt - a.updatedAt);
   $('noteCount').textContent = notes.length ? plural(notes.length, 'nota', 'notas') : '';
+  $('noteList').dataset.view = view;
+  for (const b of $('noteViews').children) {
+    b.classList.toggle('on', b.dataset.view === view);
+    b.setAttribute('aria-pressed', b.dataset.view === view);
+  }
   $('noteList').innerHTML = list.map(n => {
     const values = n.kind ? [] : moneyLines(n.body), when = new Date(n.updatedAt);
     const t = n.kind ? totalsOf(n.items) : null;
     const tag = t ? (t.plan ? ` · <span class="tag">Previsto ${money(t.plan)} · ok ${money(t.done)}</span>` : '') : values.length ? ` · <span class="tag">${launchText(values)}</span>` : '';
-    return `<div class="swipe"><div class="opts"><button type="button" class="act-del" data-delnote="${esc(n.id)}" title="Excluir" aria-label="Excluir nota">${ui('trash')}</button></div>
-      <div class="item note" data-note="${esc(n.id)}" tabindex="0" role="button">${ui('note')}<div class="grow"><div class="cut"><b>${esc(n.title || 'Sem título')}</b></div>
-      ${n.body ? `<div class="excerpt">${esc(n.body.slice(0, 240))}</div>` : ''}<div class="mut">${pad(when.getDate())}/${pad(when.getMonth() + 1)}${n.files ? ` · ${ui('clip')} ${n.files.length}` : ''}${tag}</div></div>${moreButton}${ui('left')}</button></div></div>`;
+    const date = `${pad(when.getDate())}/${pad(when.getMonth() + 1)}`, clip = n.files ? `${ui('clip')} ${n.files.length}` : '';
+    // indicações das visões compactas: anexos, itens marcados da lista e vínculo com o financeiro
+    const marks = [clip, n.kind ? `${ui('check')} ${n.items.filter(i => i.ok).length}/${n.items.length}` : '',
+      entries.some(e => e.noteId === n.id) ? (n.sent ? 'lançada' : 'vinculada') : ''].filter(Boolean).join(' · ');
+    const title = `<div class="cut"><b>${esc(n.title || 'Sem título')}</b></div>`, excerpt = n.body ? `<div class="excerpt">${esc(n.body.slice(0, 240))}</div>` : '';
+    const more = `${moreButton}${ui('left')}</button>`;
+    let size = '', cls = '', inner;
+    if (view === 'tiles') {
+      // o tamanho do bloco acompanha o conteúdo
+      const lines = n.body.split('\n').filter(l => l.trim()).length;
+      size = lines >= 5 || n.body.length > 160 ? ' big' : lines >= 3 || n.body.length > 40 ? ' wide' : '';
+      cls = ' tile';
+      inner = `${title}${excerpt}<div class="mut meta">${[date, marks].filter(Boolean).join(' · ')}</div>${more}`;
+    } else if (view === 'min') {
+      cls = ' brief';
+      inner = `<div class="grow">${title}</div><div class="mut meta">${[marks, date].filter(Boolean).join(' · ')}</div>${more}`;
+    } else inner = `${ui('note')}<div class="grow">${title}
+      ${excerpt}<div class="mut">${date}${clip && ` · ${clip}`}${tag}</div></div>${more}`;
+    return `<div class="swipe${size}"><div class="opts"><button type="button" class="act-del" data-delnote="${esc(n.id)}" title="Excluir" aria-label="Excluir nota">${ui('trash')}</button></div>
+      <div class="item note${cls}" data-note="${esc(n.id)}" tabindex="0" role="button">${inner}</div></div>`;
   }).join('') || '<div class="empty">Nenhuma nota. Toque em + para escrever.</div>';
 }
 function updateLaunch() {
@@ -2407,6 +2442,10 @@ $('memo').addEventListener('input', ev => { form.memo = ev.target.value; });
 $('fileInput').addEventListener('change', ev => { const list = [...ev.target.files]; ev.target.value = ''; addFiles(list); });
 $('noteDlg').addEventListener('close', () => { if ($('entryDlg').open) renderForm(); });
 $('noteSearch').addEventListener('input', renderNotes);
+$('noteViews').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-view]');
+  if (b) { settings.noteView = b.dataset.view; save(); renderNotes(); }
+});
 $('noteList').addEventListener('click', ev => {
   const del = ev.target.closest('[data-delnote]');
   if (del) return deleteNote(del.dataset.delnote);

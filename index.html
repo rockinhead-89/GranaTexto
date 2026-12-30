@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-hFPP13jfUbZcg+yXKuQZKMvJZfZTa8NZPGaJZfNcqic='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-1OM4HoJB/Ae+Rp6SI5ieR8bEfny3rS/2bCgfWM2OmZs='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>GranaTexto</title>
@@ -157,28 +157,6 @@ main{animation:appIn .45s ease .65s backwards}#bar{animation:fadeIn .45s ease .6
 @keyframes appIn{from{opacity:0;transform:scale(.94)}}
 @keyframes fadeIn{from{opacity:0}}
 @media(prefers-reduced-motion:reduce){#splash{display:none}main,#bar{animation:none}}
-/* tela na horizontal: painel em colunas, cada uma com a própria rolagem */
-@media (orientation:landscape) and (min-width:700px){
-main{position:relative;display:flex;flex-direction:column;max-width:1360px;height:100vh;height:100dvh;padding:8px 12px 8px calc(92px + env(safe-area-inset-left,0px))}
-header{min-height:40px}
-#money{flex:1;min-height:0;display:grid;grid-template-columns:minmax(232px,1fr) minmax(270px,1.5fr) minmax(180px,1fr);grid-template-rows:minmax(0,1fr);gap:0 14px;margin-top:8px}
-#months{position:absolute;top:10px;left:calc(50% + 40px);transform:translateX(-50%);margin:0;white-space:nowrap}
-#summary,#history,#chartBtn,#notes{min-height:0;overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain}
-#summary{padding:2px}#cards{grid-template-columns:repeat(2,minmax(0,1fr))}
-#cards [data-card]{padding:8px 10px}#cards b{font-size:15px}
-.accs{flex-wrap:wrap}
-#history{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);gap:0 8px;padding:0 2px;overflow:hidden}#histHead{display:contents}#histHead h2{display:none}#search{grid-area:1/1;margin:0!important;min-width:0}#filter{grid-area:1/2}
-#list .item{padding:8px;gap:4px}#list .item>[data-open]{padding:4px 2px}#list .item [data-more]{padding:6px 2px}
-#list{grid-area:2/1/3/3;min-height:0;overflow-y:auto;padding:0 2px 8px}#list>.swipe:first-child{margin-top:8px}
-#chartBtn{margin:0;align-self:stretch;display:flex;flex-direction:column;justify-content:flex-start;gap:4px}
-#chartBtn .side{flex-direction:column;align-items:stretch}#chartBtn .side .pie{width:min(180px,85%);align-self:center}
-#notes{flex:1;margin-top:8px;padding:0 2px}#noteList{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;align-items:start}#noteList .swipe{margin:0}#noteList .empty{grid-column:1/-1}
-#money[hidden],#notes[hidden]{display:none}
-#bar{left:calc(10px + env(safe-area-inset-left,0px));top:50%;bottom:auto;transform:translateY(-50%);flex-direction:column;width:72px;gap:6px;padding:8px 6px}
-#bar button{flex:none;width:100%}#bar #fab{width:52px;height:52px;order:-1}
-#toast{bottom:14px}
-.kb main{height:auto;padding-bottom:var(--kbh)}
-}
 #unpayBtn{width:100%;min-height:44px;color:var(--warn);border-color:var(--fut-line)}
 /* cards do topo: todos do mesmo tamanho */
 #cards{grid-auto-rows:92px}
@@ -193,20 +171,33 @@ header{min-height:40px}
 .accs .ic{width:26px;height:26px;flex:none}.accs .grow{display:grid;min-width:0}.accs b{font-size:clamp(13px,3.9vw,15px)}
 @media(max-width:359px){.accs .ic{display:none}}
 @media(min-width:600px){.accs{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media (orientation:landscape) and (min-width:700px){
-#cards{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:72px}#cards [data-card]{padding:4px 10px}#cards b{font-size:15px}
-#accounts{margin-top:10px}.accs{grid-template-columns:1fr}.accs button{height:52px}
+/* layout responsivo: cards e contas em cima, histórico com o gráfico ao lado */
+@media (min-width:700px), (orientation:landscape) and (min-width:560px){
+main{max-width:1360px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+#money{display:grid;grid-template-columns:minmax(0,1fr) clamp(220px,32%,380px);align-items:start;column-gap:14px}
+#months,#summary{grid-column:1/-1}
+#cards{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:84px}#cards [data-card]{padding:8px 12px}
+.accs{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+#history{min-width:0}#histHead,#chartBtn{margin-top:16px}
+#chartBtn{position:sticky;top:12px;min-width:0}
+#chartBtn .side{flex-direction:column;align-items:stretch}#chartBtn .side .pie{width:min(250px,85%);align-self:center}
+#noteList{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;align-items:start;margin-top:8px}#noteList .swipe{margin:0}#noteList .empty{grid-column:1/-1}
 }
-/* desktop: cards e contas em cima; histórico embaixo com o gráfico ao lado; barra vertical à direita */
-@media (orientation:landscape) and (min-width:900px) and (min-height:500px){
-main{padding:8px calc(100px + env(safe-area-inset-right,0px)) 12px calc(20px + env(safe-area-inset-left,0px))}
-#months{left:50%}
-#money{grid-template-columns:minmax(0,1fr) clamp(280px,28%,380px);grid-template-rows:auto minmax(0,1fr);gap:14px;margin-top:10px}
-#summary{grid-column:1/-1;overflow:visible;padding:0}
-#cards{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:84px;gap:12px}#cards [data-card]{padding:8px 14px}#cards b{font-size:19px}
-.accs{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 12px;max-height:118px;overflow-y:auto;padding-top:6px}
-#chartBtn .side{flex:1;justify-content:center;gap:14px}#chartBtn .side .pie{width:min(250px,80%,26vh)}#chartBtn .minis{flex:none}
-#bar{left:auto;right:calc(max(0px,(100% - 1360px) / 2) + 12px + env(safe-area-inset-right,0px))}
+/* na horizontal: meses no cabeçalho e barra vertical à direita */
+@media (orientation:landscape) and (min-width:560px){
+main{position:relative;padding-top:10px;padding-bottom:16px;padding-right:calc(92px + env(safe-area-inset-right,0px))}
+header{min-height:40px}
+#months{position:absolute;top:12px;left:calc(50% - 38px);transform:translateX(-50%);margin:0;white-space:nowrap}
+#money{margin-top:10px}
+#bar{left:auto;right:calc(max(0px,(100% - 1360px) / 2) + 10px + env(safe-area-inset-right,0px));top:50%;bottom:auto;transform:translateY(-50%);flex-direction:column;width:72px;gap:4px;padding:8px 6px}
+#bar button{flex:none;width:100%}#bar #fab{width:52px;height:52px;order:-1}
+#toast{bottom:14px}
+.kb main{padding-bottom:var(--kbh)}
+}
+@media (orientation:landscape) and (min-width:560px) and (max-height:480px){
+#cards{grid-auto-rows:66px}#cards [data-card]{padding:4px 8px}#cards b{font-size:15px}
+.accs button{height:46px}#accounts,#histHead,#chartBtn{margin-top:10px}
+#bar{gap:0;padding:6px}#bar button{padding:2px 0}#bar #fab{width:44px;height:44px}
 }
 /* marcas de anexo e nota acima do valor */
 .vbox{display:grid;justify-items:end;align-content:center;gap:1px;flex:none}
@@ -1077,7 +1068,7 @@ const act = (a, e, label, title) => `<button type="button" class="act-${a}" data
 const sorted = list => [...list].sort((a, b) => b.date.localeCompare(a.date) || b.updatedAt - a.updatedAt);
 const LIMIT = 3;
 let showAll = false;
-const WIDE = matchMedia('(orientation: landscape) and (min-width: 700px)');
+const WIDE = matchMedia('(min-width: 700px), (orientation: landscape) and (min-width: 560px)');
 const moreButton = '<button type="button" data-more aria-label="Opções" aria-expanded="false">';
 function renderList() {
   const f = $('filter').value, q = norm($('search').value).trim();

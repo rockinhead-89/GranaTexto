@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-XB4bkF5hNjNlQcFhseuZ5Gl/vRhHPb12zzHwOvluAhg='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-FzWJCL6pZbDCfibHBILshDa54LaXAkfhkLksiafXbQE='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>GranaTexto</title>
@@ -294,7 +294,7 @@ dialog,#infoDlg.max{width:clamp(400px,33.333vw,560px);max-height:calc(100dvh - 2
 #infoDlg.fit:not(.full) .pie{height:auto;max-width:300px;margin:0 auto}
 }
 #entryDlg.full,#noteDlg.full,#infoDlg.full{width:calc(100% - 16px);max-width:none;height:calc(100vh - 16px);height:calc(100dvh - 16px);max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);margin:auto}
-/* senha mestra */
+/* tela de acesso */
 html.locked body>*:not(#lock){display:none!important}
 #lock{position:fixed;inset:0;display:grid;place-content:center;gap:12px;width:min(320px,calc(100% - 32px));margin:auto;text-align:center}
 #lock input{width:100%;text-align:center}
@@ -304,7 +304,7 @@ html.locked body>*:not(#lock){display:none!important}
 <div id="splash" aria-hidden="true"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="10" fill="#34d399"/><path d="M22 10.500C17 6 8.500 8.500 8.500 16S17 26 23 21.500V17h-7" fill="none" stroke="#052e1b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="25" cy="7" r="4" fill="#052e1b"/></svg></div>
 <form id="lock" hidden>
   <h1>GranaTexto</h1>
-  <input id="lockPass" type="password" autocomplete="current-password" autocapitalize="off" placeholder="Senha mestra" aria-label="Senha mestra" required>
+  <input id="lockPass" type="password" autocomplete="current-password" autocapitalize="off" placeholder="Senha de acesso" aria-label="Senha de acesso" required>
   <button type="submit" class="primary">Entrar</button>
   <div class="mut" id="lockMsg" role="status"></div>
 </form>
@@ -2682,6 +2682,28 @@ if (WIDE.addEventListener) WIDE.addEventListener('change', renderList);
 $('accGrid').innerHTML = EMOJIS.map(e => `<button type="button" data-face="${e}">${ico(e)}</button>`).join('');
 $('emojiGrid').innerHTML = EMOJIS.map(e => `<button type="button" data-emoji="${e}">${ico(e)}</button>`).join('');
 $('menuPop').innerHTML = PAGES.map(([k, title, , icon]) => `<button type="button" data-page="${k}">${svg(icon)} ${title}</button>`).join('');
+/* ---------- acesso no site publicado ---------- */
+// senha mestra: aparelho do dono, sem prazo. Código de teste: 6 h por aparelho; depois bloqueia e apaga os dados do app
+const PUBLIC = /\.github\.io$/.test(location.hostname), TRIAL_MS = 6 * 36e5;
+const ACCESS = 'gt_acesso', USED = 'gt_usados', OWNER = 'gt_dono';
+const stored = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
+const store = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; } };
+// vale a maior hora já vista, para atrasar o relógio não estender o prazo
+function trialLeft() {
+  const t = stored(ACCESS);
+  if (!t) return null;
+  const seen = Math.max(Date.now(), t.seen || 0);
+  store(ACCESS, { ...t, seen });
+  return t.until - seen;
+}
+function wipeApp() {
+  try {
+    for (const key of Object.keys(localStorage)) if (key.startsWith('granatexto')) localStorage.removeItem(key);
+    indexedDB.deleteDatabase('granatexto_anexos');
+  } catch {}
+}
+const trialOver = PUBLIC && trialLeft() <= 0 && stored(ACCESS) !== null;
+if (trialOver) wipeApp();
 load();
 if (entries.some(e => !e.pending && e.date > today())) save();
 render();
@@ -2690,8 +2712,9 @@ sweepFiles();
 // primeiro acesso: mostra o tutorial uma vez, seja qual for a forma de fechar
 $('tutorialDlg').addEventListener('close', () => { settings.seen = true; save(); });
 const welcome = () => { if (!settings.seen && !entries.length && !backup.length) $('tutorialDlg').showModal(); };
-// senha mestra no site público: pedida a cada vez que o app é aberto; aqui fica só a derivação dela
-const LOCK = { salt: '94fbffc0de5221c277561c5c3735c966', hash: 'e65782030952952cdee8240619b3d8449dd78763f8362b2854fe9d04e3edc24f' };
+// aqui ficam só as derivações da senha mestra e dos códigos de teste
+const LOCK = { salt: '94fbffc0de5221c277561c5c3735c966', hash: 'e65782030952952cdee8240619b3d8449dd78763f8362b2854fe9d04e3edc24f',
+  codes: '882b5de5fe284e5afbb3931232d0fe64 50ca34990d1aee858c9850ebe300cb8f d59f320c87a8826fdb10ab5c3ee980c3 2bc0c399f05ee7604efc81551fa0ffef f4fb0c9e0aeb385b3e442f7a8ee31b06 21e381cd7e259743336ac8e4627c0971 6ac21455ce6447e1abdb2719eff8e23d 344304e9f4598941a88c2c6ff549840a 684bed774d2c21d4dea49b9a007f9f4c 090243adb29b4bfcd791861df8af26ab ad51b23a66d37b9b2e0633c23050a25c bf51ec72ead17a3d68f41e1a70bdc516 4c8b2df2409e0c6611c732b81279a827 818b1a341925e9114c07b0df25225360 da329a1b46cf541c20f2aa82ae45197d eba511199942d22d077b647f0fb34fed 0942e9541067bb07033476de823e8ae7 a10e04378bfaca863f1a8afb7da7bb1b 149d562c6d8fa65681d3c5757005917d ea585ead2d477eb57e67aafcf2eea39f 56387740cc083c08be7a7e8c61f695ce 73e814a359e535c7669501ee56559414 e8d5ec30340c3972ea5a9574a95f4902 2bcac855a39a6bebe2a46de565343e33 2fc5b82b38fe39e0102aeabe3bf969ef 8aae91221d4834c80b14e0411f9f6ab4 57f73281b831f33b36d440fe59bc3ead b8b56433d06f26ef1163d1562bddc4b3 7289c38c97bd05cc010f31e3a5a614b8 ec11c1374c39d60285e8c2860b608945 103790f904c8d4b7f411a7ae27bc5af7 009972f05053cd401743c2b8ce099f88 446cb595bc0a26ca11ccc48cba067257 0f0b79592d90180fe1376483c3b7b772 e169eaeeef7360319901d956611d38fc a714ffb39c9febbb86272e9248552c76 99f5be87ebd12f33ae94d18f93e57056 8375d98bd08c4c2b79bc2440dd61bec7 7799934c36bf4f9d408ada5a21348235 4f772fe4a086bd53f6ae14bbbdfc472e 9a6e088a91930fa6bf03e82bbe5049e7 12b22323b12f34f7e9d86c7cc142ad6c 3ca56981157ec7e2d66274f96e17e925 9ceb8726184919b7210371e3f1f0befb f206d00eb6debff2cb08739dd9dc5bef 97dba20b3d2c2d2f2e267cf228f6e4d9 802db5ad4f63d77ed250f2db3d90bd61 56a6bfc9196ba0a2403aa6c4c36516c9 07d08eec7f41867585fd47d6f5ba96a6 7ec3a222c23b13881e418de707444d5a a421e6e05f1ecc2cfdecd960d4ab38b2 f6b8c6a71730a2500ff526010b4769af bc398f92ce1eaaa64deb0674b3a1c661 6bce6700fc38dfa07fb2ec46e5f71527 78fa615b107996f5a6f17f38eb183702 39be5678c9792c210e3336c24905267d 14c9832058284462145853dc596925fd f09fdb4217445fc2fbc10b447a070f67 855ddd0a48098fe3632c71dd68f7b00d 4f3fc08d09f5d84ee89b3c4ea978ac5b d82554e71f171fc411a590953ced2318 930350357b4d6bf7ba3c5b5c5c998bfe ea81c9447f7a81c5cd7a5c284b409e9d 06e63b6ef36f20c2f818ed6c56f14b76 6ab2ca076ae0001bab1b492c9d6c0c34 aba7b7e508842f6b22dbac3b0faf2d5d f3f25e1852f2c8e50afb548f87b3811a f17c803b67e161407db97c3986599132 b3f1536a943a1f6e32b2f2602ed99772 df9171eec8f659e5a09b76247367d715 f39dfb130203edc14fe6f04ece29fce6 520906a4ffa86d53359b6bb5162a848a d3c2fd9dee9d3e988ccb25183a347b95 610f898bb7a032523da5f756d02a4737 c34ab0902e64ee857ae6256bbfbd6cd0 8ebc2582d652c032ee82188fc2828a35 9d7ef0f139e67526561f24bd316bfc49 72563855d497d941984d56552393bda3 8d20e86eff5ce9d487226393b503e993 44e187e3fb9dc1e56711208bf6a95a9f 77062cfa6d2b469bc62bbdebd2b8c4eb a74016a2c11b2e488b48e1caa2b37dd1 d041b670168cae16e09fbdc0beb666bc d4d0102ab22171f606e5516058daefb4 d9e8d2067b42f4f89000a7d49fe6ca7c d20373e9b797289ee3f4a636f97b270f 58c22ef53f9829568fdd2c07082b9df7 ba33734bef4959cfd6a18fe44c844ba7 794175f6c9f0d79eb0de5563c1ea9e41 6b4359be1f7443838f615b3bd002b21f' };
 const hex = bytes => [...new Uint8Array(bytes)].map(b => b.toString(16).padStart(2, '0')).join('');
 async function derive(text) {
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(text), 'PBKDF2', false, ['deriveBits']);
@@ -2699,21 +2722,55 @@ async function derive(text) {
   return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 600000 }, key, 256));
 }
 const unlocked = () => { try { return sessionStorage.getItem('gt_livre') === LOCK.hash; } catch { return false; } };
-if (/\.github\.io$/.test(location.hostname) && !unlocked()) {
+// durante o teste, o app confere o prazo e recarrega quando ele termina
+function watchTrial() {
+  const check = () => { const left = trialLeft(); if (left !== null && left <= 0) location.reload(); };
+  setInterval(check, 15000);
+  document.addEventListener('visibilitychange', check);
+  window.addEventListener('pageshow', check);
+}
+function openApp() {
+  $('lock').hidden = true;
+  document.documentElement.classList.remove('locked');
+  fitValues();
+  welcome();
+}
+let warned = '';
+async function enter(ev) {
+  ev.preventDefault();
+  const say = text => { $('lockMsg').textContent = text; };
+  say('Verificando…');
+  const got = await derive($('lockPass').value.trim().toLowerCase()), code = got.slice(0, 32);
+  if (got === LOCK.hash) {
+    try { sessionStorage.setItem('gt_livre', LOCK.hash); localStorage.setItem(OWNER, '1'); localStorage.removeItem(ACCESS); } catch {}
+  } else {
+    if (!LOCK.codes.split(' ').includes(code)) { say('Senha incorreta.'); return $('lockPass').select(); }
+    if (stored(OWNER)) {
+      try { sessionStorage.setItem('gt_livre', LOCK.hash); } catch {}
+    } else {
+      const used = stored(USED) || [];
+      if (used.includes(code)) { say('Este código já foi usado neste aparelho.'); return $('lockPass').select(); }
+      // quem já tinha dados aqui é avisado antes de o prazo começar
+      if ((entries.length || notes.length) && warned !== code) { warned = code; return say('Este aparelho já tem dados, e eles serão apagados em 6 horas. Toque em Entrar de novo para aceitar.'); }
+      const now = Date.now();
+      if (!store(ACCESS, { until: now + TRIAL_MS, seen: now }) || !store(USED, [...used, code])) return say('O armazenamento está bloqueado neste navegador.');
+      const end = new Date(now + TRIAL_MS);
+      watchTrial();
+      toast(`Teste liberado até ${pad(end.getHours())}:${pad(end.getMinutes())}. Depois, os dados deste aparelho são apagados.`);
+    }
+  }
+  $('lockPass').value = '';
+  openApp();
+}
+const trial = PUBLIC && !unlocked() && trialLeft() > 0;
+if (PUBLIC && unlocked()) store(OWNER, 1);
+if (trial) watchTrial();
+if (PUBLIC && !unlocked() && !trial) {
   document.documentElement.classList.add('locked');
   $('lock').hidden = false;
   $('lockPass').focus();
-  $('lock').addEventListener('submit', async ev => {
-    ev.preventDefault();
-    $('lockMsg').textContent = 'Verificando…';
-    if (await derive($('lockPass').value.trim().toLowerCase()) !== LOCK.hash) { $('lockMsg').textContent = 'Senha incorreta.'; return $('lockPass').select(); }
-    try { sessionStorage.setItem('gt_livre', LOCK.hash); } catch {}
-    $('lockPass').value = '';
-    $('lock').hidden = true;
-    document.documentElement.classList.remove('locked');
-    fitValues();
-    welcome();
-  });
+  if (trialOver) $('lockMsg').textContent = 'O teste terminou e os dados deste aparelho foram apagados.';
+  $('lock').addEventListener('submit', enter);
 } else welcome();
 window.gtReady = true;
 })();

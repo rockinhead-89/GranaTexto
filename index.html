@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-X85hn7uUkIC8P46CpvV4i4ppzldQlF32sXb1gjJfcTI='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-vS+TSHvqu3gMOy83p1QytFb7Q4ccGdJ/w54IhpNsshE='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>GranaTexto</title>
@@ -103,14 +103,17 @@ button,summary,select{touch-action:manipulation}
 .typing #bar,.kb #bar{display:none}
 /* notas */
 .notes :focus-visible,.noted :focus-visible{outline-color:var(--note)}
-#notes h2{color:var(--note)}#noteSearch{width:100%;margin:8px 0}
+#notes h2{color:var(--note)}.searchrow{display:flex;gap:8px;margin:8px 0}#noteSearch{flex:1;min-width:0}
 .note{align-items:flex-start;cursor:pointer}.note>.ic{width:28px;height:28px;color:var(--note)}
 .excerpt{font-size:13px;color:var(--mut);white-space:pre-line;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow-wrap:anywhere}
 .tag{color:var(--note);font-weight:700}
 #noteTitle{width:100%;font-weight:700}#launchBtn{width:100%;border-color:var(--note);color:var(--note);font-weight:700}
 .actions.spread{justify-content:space-between}#noteSave{margin-left:auto}
 /* modos de visualização das notas: lista (padrão), blocos e só títulos */
-#noteViews button{font-size:13px}#noteViews .on{color:var(--note)}
+#viewSel{display:flex;align-items:center;height:100%;padding:0 12px}.prev{width:26px;height:20px;fill:currentColor;flex:none}
+#noteViews{width:252px;grid-template-columns:repeat(3,1fr);gap:4px}
+#noteViews button{flex-direction:column;justify-content:center;gap:6px;padding:8px 4px;border:2px solid transparent;border-radius:12px;font-size:12px;color:var(--mut)}
+#noteViews .prev{width:48px;height:36px}#noteViews .on{color:var(--note);border-color:var(--note);font-weight:700}
 #noteList[data-view=tiles]{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));grid-auto-rows:112px;grid-auto-flow:dense;align-items:stretch;gap:8px;margin-top:8px}
 #noteList[data-view=tiles] .swipe{margin:0;min-width:0;overflow:hidden;border-radius:14px}
 #noteList[data-view=tiles] .empty{grid-column:1/-1}
@@ -151,7 +154,7 @@ dialog .actions button:only-child{width:100%;min-height:44px}
 #mathbar button{width:38px;height:36px;padding:0;font-size:18px}
 @media(pointer:coarse){dialog,dialog *{scrollbar-width:none}dialog::-webkit-scrollbar,dialog ::-webkit-scrollbar{display:none}}
 /* sombras sutis no tema claro */
-:root.light .item,:root.light #cards [data-card],:root.light .accs button,:root.light #chartBtn,:root.light #search,:root.light #noteSearch,:root.light #moreBtn{box-shadow:0 1px 2px #18181b12,0 4px 14px #18181b0f}
+:root.light .item,:root.light #cards [data-card],:root.light .accs button,:root.light #chartBtn,:root.light #search,:root.light #noteSearch,:root.light #viewSel,:root.light #moreBtn{box-shadow:0 1px 2px #18181b12,0 4px 14px #18181b0f}
 :root.light #bar{box-shadow:0 8px 24px #18181b26}
 /* abertura: o ícone surge e o app abre a partir dele */
 #splash{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:var(--bg);pointer-events:none;animation:splashOut .35s ease .65s forwards}
@@ -293,8 +296,10 @@ main{display:flex;flex-direction:column;height:100vh;height:100dvh;padding-botto
   </div>
   <div id="notes" hidden>
     <div class="row"><h2>Notas</h2><span class="mut" id="noteCount"></span></div>
-    <input id="noteSearch" type="search" placeholder="Buscar nas notas" aria-label="Buscar nas notas">
-    <div class="modes" id="noteViews" role="group" aria-label="Visualização das notas"><button type="button" data-view="list">Lista</button><button type="button" data-view="tiles">Blocos</button><button type="button" data-view="min">Títulos</button></div>
+    <div class="searchrow">
+      <input id="noteSearch" type="search" placeholder="Buscar nas notas" aria-label="Buscar nas notas">
+      <details id="viewBox"><summary id="viewSel"></summary><div class="pop" id="noteViews" role="group" aria-label="Visualização das notas"><button type="button" data-view="list"><svg class="prev" viewBox="0 0 40 30" aria-hidden="true"><rect x="1" y="1" width="38" height="8" rx="2"/><rect x="1" y="11" width="38" height="8" rx="2"/><rect x="1" y="21" width="38" height="8" rx="2"/></svg><span>Lista</span></button><button type="button" data-view="tiles"><svg class="prev" viewBox="0 0 40 30" aria-hidden="true"><rect x="1" y="1" width="18" height="18" rx="2"/><rect x="21" y="1" width="8" height="8" rx="2"/><rect x="31" y="1" width="8" height="8" rx="2"/><rect x="21" y="11" width="18" height="8" rx="2"/><rect x="1" y="21" width="18" height="8" rx="2"/><rect x="21" y="21" width="18" height="8" rx="2"/></svg><span>Blocos</span></button><button type="button" data-view="min"><svg class="prev" viewBox="0 0 40 30" aria-hidden="true"><rect x="1" y="3" width="27" height="3" rx="2"/><rect x="32" y="3" width="7" height="3" rx="2"/><rect x="1" y="10" width="27" height="3" rx="2"/><rect x="32" y="10" width="7" height="3" rx="2"/><rect x="1" y="17" width="27" height="3" rx="2"/><rect x="32" y="17" width="7" height="3" rx="2"/><rect x="1" y="24" width="27" height="3" rx="2"/><rect x="32" y="24" width="7" height="3" rx="2"/></svg><span>Títulos</span></button></div></details>
+    </div>
     <div id="noteList"></div>
   </div>
 </main>
@@ -2121,6 +2126,9 @@ function renderNotes() {
   for (const b of $('noteViews').children) {
     b.classList.toggle('on', b.dataset.view === view);
     b.setAttribute('aria-pressed', b.dataset.view === view);
+    if (b.dataset.view !== view) continue;
+    $('viewSel').innerHTML = b.querySelector('svg').outerHTML;
+    $('viewSel').setAttribute('aria-label', `Visualização: ${b.textContent}`);
   }
   $('noteList').innerHTML = list.map(n => {
     const values = n.kind ? [] : moneyLines(n.body), when = new Date(n.updatedAt);
@@ -2444,7 +2452,7 @@ $('noteDlg').addEventListener('close', () => { if ($('entryDlg').open) renderFor
 $('noteSearch').addEventListener('input', renderNotes);
 $('noteViews').addEventListener('click', ev => {
   const b = ev.target.closest('[data-view]');
-  if (b) { settings.noteView = b.dataset.view; save(); renderNotes(); }
+  if (b) { $('viewBox').open = false; $('viewSel').focus(); settings.noteView = b.dataset.view; save(); renderNotes(); }
 });
 $('noteList').addEventListener('click', ev => {
   const del = ev.target.closest('[data-delnote]');

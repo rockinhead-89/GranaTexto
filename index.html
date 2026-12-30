@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-wY7C6sec6QJrQ3/S9qr82AzTQrPqxtgQ/MZeAJvIfZ8='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-zxBDEJjfP1MyS60QHwYYhqmCQ2LUwcgkrHIm9KofmcE='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>GranaTexto</title>
@@ -114,7 +114,7 @@ button,summary,select{touch-action:manipulation}
 .excerpt{font-size:13px;color:var(--mut);white-space:pre-line;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow-wrap:anywhere}
 .tag{color:var(--note);font-weight:700}
 #launchBtn{width:100%;border-color:var(--note);color:var(--note);font-weight:700}
-.actions.spread{justify-content:space-between}#noteSave{margin-left:auto}
+.actions.spread{justify-content:space-between}#noteSave,#invSave{margin-left:auto}
 /* modos de visualização das notas: lista (padrão), blocos e minimalista */
 #viewSel{display:flex;align-items:center;height:100%;padding:0 12px}.prev{width:26px;height:20px;fill:currentColor;flex:none}
 #noteViews{width:252px;grid-template-columns:repeat(3,1fr);gap:4px}
@@ -297,6 +297,7 @@ dialog,#infoDlg.max{width:clamp(400px,33.333vw,560px);max-height:calc(100dvh - 2
 #infoDlg.fit:not(.full) .pie{height:auto;max-width:300px;margin:0 auto}
 }
 #entryDlg.full,#noteDlg.full,#infoDlg.full{width:calc(100% - 16px);max-width:none;height:calc(100vh - 16px);height:calc(100dvh - 16px);max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);margin:auto}
+#invDlg label.mut{display:grid;gap:3px;margin-top:8px;min-width:0}#invDlg label.li{display:flex}#invDlg input:not([type=checkbox]),#invDlg select{width:100%}#invDlg .opts2{align-items:end}
 /* aviso de vencimento e calendário */
 #due{display:flex;align-items:center;gap:10px;width:100%;margin-bottom:8px;text-align:left;border-color:var(--warn);color:var(--warn)}#due .ic{width:20px;height:20px;flex:none}#due .grow{display:grid;color:var(--txt)}#due.late{border-color:var(--out);color:var(--out)}
 #calBtn{display:grid;place-items:center}
@@ -495,6 +496,18 @@ html.locked body>*:not(#lock){display:none!important}
   <label class="mut field2">Sai de<select id="payAcc"></select></label>
   <div class="actions"><button type="button" id="payBtn" class="primary">Pagar</button></div>
 </dialog>
+<dialog id="invDlg" aria-labelledby="invTitle">
+  <div class="row"><h3 id="invTitle"></h3><button type="button" data-close aria-label="Fechar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <label class="mut field2">Descrição<input id="invName" maxlength="80" autocapitalize="characters" placeholder="Ex: PETR4, CDB, Bitcoin"></label>
+  <label class="mut field2">Tipo<select id="invType"></select></label>
+  <div class="opts2"><label class="mut">Preço de compra (unidade)<input id="invPrice" inputmode="decimal" autocomplete="off" data-math></label><label class="mut">Quantidade<input id="invQty" inputmode="decimal" autocomplete="off"></label></div>
+  <b id="invTotal"></b>
+  <div class="opts2"><label class="mut">Data da compra<input id="invDate" type="date"></label><label class="mut">Instituição (opcional)<input id="invBank" maxlength="40" autocapitalize="words"></label></div>
+  <label class="mut field2">Valor atual total (opcional)<input id="invNow" inputmode="decimal" autocomplete="off" data-math></label>
+  <div id="invLaunchBox"><label class="li"><span class="grow">Lançar a saída<span class="mut">Desconta o total da conta escolhida.</span></span><input type="checkbox" role="switch" id="invLaunch"></label><label class="mut field2">Sai de<select id="invAcc"></select></label></div>
+  <div class="mut" id="invNote">Editar não altera o lançamento já criado.</div>
+  <div class="actions spread"><button type="button" id="invDel" class="danger">Excluir</button><button type="button" id="invSave" class="primary">Salvar</button></div>
+</dialog>
 <input type="file" id="fileInput" multiple hidden>
 <dialog id="viewDlg">
   <div class="row"><h3 id="viewTitle" class="cut grow"></h3><button type="button" data-close aria-label="Fechar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -529,7 +542,7 @@ html.locked body>*:not(#lock){display:none!important}
 <script>
 (() => {
 'use strict';
-const KEY = { entries: 'granatexto_v4_data', backup: 'granatexto_v4_backup', settings: 'granatexto_v4_settings', cats: 'granatexto_v4_categories', icons: 'granatexto_v4_icons', learned: 'granatexto_v4_learned', series: 'granatexto_v4_series', notes: 'granatexto_v4_notes', accounts: 'granatexto_v4_accounts' };
+const KEY = { entries: 'granatexto_v4_data', backup: 'granatexto_v4_backup', settings: 'granatexto_v4_settings', cats: 'granatexto_v4_categories', icons: 'granatexto_v4_icons', learned: 'granatexto_v4_learned', series: 'granatexto_v4_series', notes: 'granatexto_v4_notes', accounts: 'granatexto_v4_accounts', invest: 'granatexto_v4_invest' };
 const FREQ = { w: 'Semanal', q: 'Quinzenal', m: 'Mensal', y: 'Anual' };
 const FREQ_WORDS = { semanal: 'w', quinzenal: 'q', mensal: 'm', anual: 'y' };
 const MONTHS = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
@@ -643,6 +656,14 @@ function cleanNote(n) {
   return title || body.trim() || files.length ? { id: String(n.id || newId()), title, body, updatedAt: Number(n.updatedAt) || Date.now(),
     ...(list && { kind: 'list', items }), ...(files.length && { files }), ...(n.sent && { sent: String(n.sent).slice(0, 40) }) } : null;
 }
+const INVEST = { acao: 'Ações', fii: 'Fundos imobiliários', fixa: 'Renda fixa', tesouro: 'Tesouro', fundo: 'Fundos', cripto: 'Cripto', outro: 'Outros' };
+function cleanInvest(x) {
+  const name = String(x?.name || '').trim().slice(0, 80), price = Math.round(Number(x?.price) * 100) / 100, qty = Number(x?.qty);
+  if (!name || !(price > 0) || !(qty > 0)) return null;
+  return { id: String(x.id || newId()), name, type: own(INVEST, x.type) ? x.type : 'outro', price, qty: Math.round(qty * 1e8) / 1e8,
+    date: /^\d{4}-\d{2}-\d{2}$/.test(x.date) ? x.date : today(), ...(String(x.bank || '').trim() && { bank: String(x.bank).trim().slice(0, 40) }),
+    ...(Number(x.now) > 0 && { now: Math.round(x.now * 100) / 100 }) };
+}
 function clean(e) {
   const value = Math.round(Number(e?.value) * 100) / 100;
   if (!(value > 0)) return null;
@@ -672,7 +693,7 @@ function clean(e) {
     ...(e.series && own(FREQ, e.freq) && { freq: e.freq })
   };
 }
-let entries, backup, cats, settings, icons, learned, series, notes, accounts;
+let entries, backup, cats, settings, icons, learned, series, notes, accounts, invest;
 function load() {
   entries = read(KEY.entries, []).map(clean).filter(Boolean);
   backup = read(KEY.backup, []).map(clean).filter(Boolean);
@@ -690,13 +711,14 @@ function load() {
   accounts = read(KEY.accounts, []).filter(a => a && typeof a.id === 'string' && typeof a.name === 'string' && a.name.trim()).map(a => ({ id: a.id.slice(0, 40), name: a.name.trim().slice(0, 30), ...(a.icon && { icon: String(a.icon).slice(0, 16) }), ...(a.hold === true && { hold: true }) }));
   if (!accounts.length) accounts = [{ id: 'bank', name: 'Conta' }, { id: 'wallet', name: 'Carteira' }];
   notes = read(KEY.notes, []).map(cleanNote).filter(Boolean);
+  invest = read(KEY.invest, []).map(cleanInvest).filter(Boolean);
   applyTheme();
 }
 const lightSystem = matchMedia('(prefers-color-scheme: light)');
 function applyTheme() {
   document.documentElement.classList.toggle('light', settings.theme === 'light' || (settings.theme === 'system' && lightSystem.matches));
 }
-const stateNow = () => ({ entries, backup, cats, settings, icons, learned, series, notes, accounts });
+const stateNow = () => ({ entries, backup, cats, settings, icons, learned, series, notes, accounts, invest });
 function save() {
   const now = today();
   for (const e of entries) if (!e.pending && e.date > now) e.pending = true;
@@ -718,7 +740,7 @@ function keepCopy(label = '') {
   try {
     const data = {};
     for (const [name, key] of Object.entries(KEY)) data[name] = JSON.parse(localStorage.getItem(key) || 'null') ?? undefined;
-    if (!data.entries?.length && !data.notes?.length) return;
+    if (!data.entries?.length && !data.notes?.length && !data.invest?.length) return;
     const list = copies();
     if (!label && list.some(c => c.date === today() && !c.label)) return void (copyDay = today());
     const now = new Date();
@@ -734,7 +756,7 @@ function keepCopy(label = '') {
 // 2) arquivo fora do app: no máximo um por dia, no toque que salvou algo novo
 let justSaved = false;
 function signature() {
-  const text = JSON.stringify([entries, notes, accounts, cats]);
+  const text = JSON.stringify([entries, notes, accounts, cats, invest]);
   let hash = 0;
   for (let i = 0; i < text.length; i++) hash = (hash * 31 + text.charCodeAt(i)) | 0;
   return `${text.length}.${hash}`;
@@ -744,7 +766,7 @@ function markFile() {
   try { localStorage.setItem(LAST_FILE, JSON.stringify({ day: today(), mark: signature() })); return true; } catch { return false; }
 }
 function autoFile() {
-  if (!settings.autoFile || (!entries.length && !notes.length)) return;
+  if (!settings.autoFile || (!entries.length && !notes.length && !invest.length)) return;
   const last = lastFile();
   if (last.day === today() || last.mark === signature() || !markFile()) return;
   exportAll(true);
@@ -1144,7 +1166,7 @@ function render() {
   const t = totals();
   const current = monthKey() === today().slice(0, 7);
   $('cards').innerHTML = Object.entries(TYPES).map(([k, label]) =>
-    `<button type="button" data-card="${k}"><span class="mut">${label}</span><b class="${CLS[k]}">${money(t[k])}</b></button>`).join('') +
+    `<button type="button" data-card="${k}"><span class="mut">${label}</span><b class="${CLS[k]}">${money(t[k])}</b>${k === 'investment' && invest.length ? `<span class="mut">Carteira: ${money(applied(invest))}</span>` : ''}</button>`).join('') +
     `<div class="saldo"><div class="slides"><button type="button" data-card="balance"><span class="mut">Saldo</span><b class="${t.balance < 0 ? 'out' : ''}">${money(t.balance)}</b><span class="mut">Projetado: ${money(t.projected)}</span></button>${reservedSlides()}</div>${slideDots()}${current ? `<button type="button" id="adjustBtn" title="Ajustar saldo" aria-label="Ajustar saldo">${svg('<path d="M4 20l1-4L16 5a2.100 2.100 0 0 1 3 3L8 19z"/><path d="M14 7l3 3"/>')}</button>` : ''}</div>`;
   showSlide(slide_);
   const held = balances();
@@ -1623,6 +1645,78 @@ $('payDlg').addEventListener('click', ev => {
   if (frac && e) $('payValue').value = signed(Math.round(e.value * frac.dataset.frac * 100) / 100);
   if (ev.target.closest('#payBtn')) pay();
 });
+
+/* ---------- carteira de investimentos ---------- */
+const cost = x => Math.round(x.price * x.qty * 100) / 100;
+const applied = list => Math.round(list.reduce((n, x) => n + cost(x), 0) * 100) / 100;
+const qtyText = q => q.toLocaleString('pt-BR', { maximumFractionDigits: 8 });
+// quantidade aceita vírgula ou ponto decimal; "1.000" é mil
+function parseQty(text) {
+  let t = String(text).replace(/\s/g, '');
+  if (t.includes(',') || /^[1-9]\d{0,2}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '').replace(',', '.');
+  return /^\d+(\.\d+)?$/.test(t) ? +t : 0;
+}
+let invId = '';
+function showInvest() {
+  const total = applied(invest), valued = invest.filter(x => x.now);
+  const gain = Math.round(valued.reduce((n, x) => n + x.now - cost(x), 0) * 100) / 100;
+  const groups = Object.entries(INVEST).map(([k, label]) => {
+    const list = invest.filter(x => x.type === k);
+    return list.length ? `<h3 class="sec">${label} · ${money(applied(list))}</h3>` + list.map(x =>
+      `<button type="button" class="li" data-inv="${esc(x.id)}"><span class="grow">${esc(x.name)}<span class="mut">${qtyText(x.qty)} × ${money(x.price)} · ${brDate(x.date)}${x.bank ? ` · ${esc(x.bank)}` : ''}</span></span><span class="vbox"><b class="val inv">${money(cost(x))}</b>${x.now ? `<span class="mut ${x.now < cost(x) ? 'out' : 'in'}">hoje ${money(x.now)}</span>` : ''}</span></button>`).join('') : '';
+  }).join('');
+  const month = sorted(monthEntries().filter(e => ofType(e, 'investment')));
+  openInfo('Investimentos',
+    `<div class="row"><span><span class="mut">Total aplicado</span><br><b class="big-val">${money(total)}</b>${valued.length ? `<br><span class="mut ${gain < 0 ? 'out' : 'in'}">${gain < 0 ? '' : '+'}${money(gain)} nos que têm valor atual</span>` : ''}</span><button type="button" class="primary" data-inv="">${ui('plus')} Cadastrar</button></div>
+     ${groups || '<div class="empty">Nenhum investimento cadastrado.</div>'}
+     ${month.length ? `<h3 class="sec">Lançamentos do mês</h3>${month.map(e => itemHtml(e, '')).join('')}` : ''}`, 'card');
+}
+function invTotal() {
+  const price = amountOf($('invPrice').value), qty = parseQty($('invQty').value);
+  $('invTotal').textContent = price && qty ? `Total: ${money(Math.round(price * qty * 100) / 100)}` : '';
+}
+function openInvest(id) {
+  invId = id;
+  const x = invest.find(y => y.id === id);
+  $('invTitle').textContent = x ? 'Editar investimento' : 'Novo investimento';
+  $('invName').value = x?.name || '';
+  $('invType').innerHTML = options(Object.entries(INVEST).map(([k, name]) => ({ id: k, name })), x?.type || 'acao');
+  $('invPrice').value = x ? signed(x.price) : '';
+  $('invQty').value = x ? qtyText(x.qty) : '';
+  $('invDate').value = x?.date || today();
+  $('invBank').value = x?.bank || '';
+  $('invNow').value = x?.now ? signed(x.now) : '';
+  $('invLaunchBox').hidden = !!x;
+  $('invLaunch').checked = true;
+  $('invAcc').innerHTML = options(accounts, accounts[0].id);
+  $('invNote').hidden = $('invDel').hidden = !x;
+  invTotal();
+  $('invDlg').showModal();
+}
+function saveInvest() {
+  const item = cleanInvest({ id: invId || newId(), name: capital($('invName').value.trim()), type: $('invType').value, price: amountOf($('invPrice').value), qty: parseQty($('invQty').value),
+    date: $('invDate').value, bank: $('invBank').value, now: amountOf($('invNow').value) });
+  if (!item) return toast('Informe descrição, preço e quantidade.');
+  const index = invest.findIndex(x => x.id === invId);
+  if (index >= 0) invest[index] = item;
+  else {
+    invest.push(item);
+    if ($('invLaunch').checked) {
+      const entry = clean({ description: item.name, value: cost(item), date: item.date, type: 'investment', category: 'Investimentos', icon: iconOf('Investimentos'), acc: $('invAcc').value, pending: item.date > today() });
+      if (entry) entries.push(entry);
+    }
+  }
+  $('invDlg').close();
+  save(); render(); showInvest();
+}
+function removeInvest() {
+  const index = invest.findIndex(x => x.id === invId);
+  if (index < 0) return;
+  const [gone] = invest.splice(index, 1);
+  $('invDlg').close();
+  save(); render(); showInvest();
+  toast('Investimento excluído. O lançamento, se houver, continua no histórico.', () => { invest.splice(index, 0, gone); save(); render(); showInvest(); });
+}
 
 /* ---------- aviso de contas vencendo ---------- */
 const dueList = () => entries.filter(e => e.type === 'expense' && !e.transfer && isPending(e) && e.date <= addDays(today(), settings.remind))
@@ -2169,6 +2263,7 @@ document.addEventListener('click', ev => {
   }
   if ('close' in d) b.closest('dialog').close();
   else if (d.step) { const x = new Date(view.year, view.month + +d.step, 1); view.year = x.getFullYear(); view.month = x.getMonth(); showAll = false; render(); }
+  else if (d.card === 'investment') showInvest();
   else if (d.card) {
     const list = sorted(monthEntries().filter(e => d.card === 'balance' || ofType(e, d.card)));
     openInfo(TYPES[d.card] || 'Resumo do mês', list.map(e => itemHtml(e, '')).join('') || '<div class="empty">Nenhum lançamento.</div>', 'card');
@@ -2227,6 +2322,9 @@ document.addEventListener('click', ev => {
   else if (b.id === 'navSettings') { iconCat = ''; showSettings(''); }
   else if (d.effect) effect(d.effect);
   else if (b.id === 'calBtn') openCalendar();
+  else if ('inv' in d) openInvest(d.inv);
+  else if (b.id === 'invSave') saveInvest();
+  else if (b.id === 'invDel') removeInvest();
   else if (b.id === 'due') showDue();
   else if (d.calstep) { cal = { month: addMonths(cal.month + '-01', +d.calstep).slice(0, 7), day: '' }; showCalendar(); }
   else if (d.calday) { cal.day = d.calday; showCalendar(); }
@@ -2276,6 +2374,7 @@ document.addEventListener('keydown', ev => {
   if (id === 'accName') { ev.preventDefault(); saveAccount(); }
   if (id === 'noteTitle') { ev.preventDefault(); ($('noteDlg').dataset.kind === 'list' ? $('noteItems').querySelector('.lt') : $('noteBody')).focus(); }
 });
+for (const id of ['invPrice', 'invQty']) $(id).addEventListener('input', invTotal);
 for (const id of ['text', 'parts', 'per', 'freq']) $(id).addEventListener('input', queueForm);
 $('preview').addEventListener('input', ev => {
   const name = ev.target.dataset.name;

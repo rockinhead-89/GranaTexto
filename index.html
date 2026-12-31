@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-sjwf7k7ermwxI6TgiWuWEfsuRUC1YlQVkff1sARxGs4='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-p/xWTzAYP9FHvFNwRwqF/MX5muLzlRR5GfyGjjcQlVs='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>GranaTexto</title>
@@ -38,6 +38,7 @@ details{position:relative}summary{list-style:none}summary::-webkit-details-marke
 .saldo{position:relative;display:grid;grid-template-rows:100%;min-width:0}#adjustBtn{position:absolute;top:2px;right:2px;padding:10px;border:0;background:none;color:var(--mut);line-height:0}#adjustBtn .ic{width:16px;height:16px}
 .slides{display:flex;gap:8px;min-width:0;min-height:0;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:12px}.slides::-webkit-scrollbar{display:none}.slides>button{flex:0 0 100%;scroll-snap-align:start}
 .dots{position:absolute;left:0;right:0;bottom:1px;display:flex;justify-content:center;pointer-events:none}.dots button{pointer-events:auto;width:16px;height:12px;padding:0;border:0;background:none}.dots button::before{content:"";display:block;width:5px;height:5px;margin:auto;border-radius:9px;background:var(--mut);opacity:.4}.dots .on::before{opacity:1;background:var(--in)}
+.accs button{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.accs button.lifted{transform:scale(1.04);border:1.5px solid var(--in);box-shadow:0 6px 18px #0007;position:relative;z-index:1;cursor:grabbing}
 .accs button.held{border:1.5px dashed var(--inv);background:color-mix(in srgb,var(--inv) 10%,var(--card))}
 .item{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;margin-top:8px}
 .item button{padding:4px 9px}.val{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -2240,22 +2241,45 @@ function unpay(id) {
   });
 }
 // arrastar: para a direita efetiva um pendente; para a esquerda mostra o botão de excluir
-let drag = null, swallow = 0, held = false, press = null;
+let drag = null, swallow = 0, held = false, press = null, sort = null;
+// enquanto um card de conta está sendo movido, a tela não rola
+document.addEventListener('touchmove', ev => { if (sort) ev.preventDefault(); }, { passive: false });
+document.addEventListener('pointermove', ev => {
+  if (!sort) return;
+  const over = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.accs button[data-acc]');
+  if (!over || over === sort) return;
+  const before = sort.compareDocumentPosition(over) & Node.DOCUMENT_POSITION_PRECEDING;
+  over[before ? 'before' : 'after'](sort);
+  sort.scrollIntoView({ block: 'nearest' });
+});
+// troca só os lugares das contas visíveis; lançamentos sem conta gravada ficam presos à principal atual
+function reorderAccounts(ids) {
+  if (ids.every((id, i) => accounts.filter(a => ids.includes(a.id))[i].id === id)) return;
+  const main = accounts[0].id;
+  for (const e of [...entries, ...backup, ...Object.values(series).map(x => x.tpl)]) {
+    if (!hasAccount(e.acc)) e.acc = main;
+    if (e.transfer && !hasAccount(e.to)) e.to = main;
+  }
+  const next = ids.map(id => accounts.find(a => a.id === id));
+  accounts = accounts.map(a => ids.includes(a.id) ? next.shift() : a);
+  save();
+}
 const endPress = () => { clearTimeout(press?.timer); press = null; };
 document.addEventListener('pointerdown', ev => {
   held = false;
   endPress();
   if (ev.button) return;
-  const target = ev.target.closest('#list .swipe > .item, #noteList .swipe > .item, #cards .saldo [data-card]');
+  const target = ev.target.closest('#list .swipe > .item, #noteList .swipe > .item, #cards .saldo [data-card], .accs button[data-acc]');
   if (!target || ev.target.closest('input, select, [data-more], [data-effect]')) return;
   if (target.matches('.swipe > .item') && !target.parentElement.classList.contains('dragging'))
     drag = { item: target, row: target.parentElement, x: ev.clientX, y: ev.clientY, on: false };
-  // segurar abre a edição
+  // segurar abre a edição; num card de conta, solta o card para mudar de lugar
   press = { x: ev.clientX, y: ev.clientY, timer: setTimeout(() => {
     press = drag = null;
     if (!target.isConnected) return;
     held = true;
     navigator.vibrate?.(15);
+    if (target.dataset.acc) { sort = target; return target.classList.add('lifted'); }
     if (target.dataset.card) return monthKey() === today().slice(0, 7) && openAdjust();
     if (target.parentElement.classList.contains('open')) return;
     if (target.dataset.note) return openNote(target.dataset.note);
@@ -2283,6 +2307,11 @@ document.addEventListener('pointermove', ev => {
 });
 function endDrag(ev) {
   endPress();
+  if (sort) {
+    if (ev.type === 'pointerup') reorderAccounts([...sort.parentElement.querySelectorAll('[data-acc]')].map(b => b.dataset.acc));
+    sort = null;
+    return render();
+  }
   if (!drag) return;
   const { item, row, pos, on, open, w } = drag;
   drag = null;
@@ -2305,7 +2334,7 @@ document.addEventListener('click', ev => {
   ev.preventDefault();
 }, true);
 document.addEventListener('contextmenu', ev => {
-  if (!ev.target.closest('input') && ev.target.closest('.swipe > .item, #cards button')) ev.preventDefault();
+  if (!ev.target.closest('input') && ev.target.closest('.swipe > .item, #cards button, .accs button')) ev.preventDefault();
 });
 $('list').addEventListener('keydown', ev => {
   if (ev.key === 'Enter' && ev.target.matches('.item.future')) effect(ev.target.dataset.id);

@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-q/kbx2OPuOffAoL9aF4PAMPlSj+aZkQ7fLp3kQoIomA='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-xP2ocDUTl1D9L+95Mop9jmTU892kFBVA896H/fm3E9g='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>GranaTexto</title>
@@ -33,12 +33,13 @@ details{position:relative}summary{list-style:none}summary::-webkit-details-marke
 #months .on{border-color:var(--in);font-weight:700}
 #cards{display:grid;grid-template-columns:repeat(2,1fr);grid-auto-rows:92px;gap:8px}
 @media(min-width:600px){#cards{grid-template-columns:repeat(4,1fr)}}
-#cards [data-card],#cards .slides>button{display:flex;flex-direction:column;justify-content:center;width:100%;height:100%;min-width:0;overflow:hidden;text-align:left;padding:12px}
+#cards [data-card]{display:flex;flex-direction:column;justify-content:center;width:100%;height:100%;min-width:0;overflow:hidden;text-align:left;padding:12px}
 #cards b{display:block;font-size:clamp(14px,4.3vw,17px);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}#cards .mut{white-space:nowrap;overflow:hidden}
 .saldo{position:relative;display:grid;grid-template-rows:100%;min-width:0}#adjustBtn{position:absolute;top:2px;right:2px;padding:10px;border:0;background:none;color:var(--mut);line-height:0}#adjustBtn .ic{width:16px;height:16px}
-.slides{display:flex;gap:8px;min-width:0;min-height:0;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:12px}.slides::-webkit-scrollbar{display:none}.slides>button{flex:0 0 100%;scroll-snap-align:start}
-.dots{position:absolute;left:0;right:0;bottom:1px;display:flex;justify-content:center;pointer-events:none}.dots button{pointer-events:auto;width:16px;height:12px;padding:0;border:0;background:none}.dots button::before{content:"";display:block;width:5px;height:5px;margin:auto;border-radius:9px;background:var(--mut);opacity:.4}.dots .on::before{opacity:1;background:var(--in)}
 .accs button{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:scale .15s,box-shadow .15s}.accs button.lifted{scale:1.06;opacity:.95;border:1.5px solid var(--in);box-shadow:0 10px 24px #0008;position:relative;z-index:2;pointer-events:none}
+.accs.flow{grid-template-columns:none;grid-template-rows:repeat(2,auto);grid-auto-flow:column;grid-auto-columns:calc((100% - 8px)/2);overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-behavior:auto;scrollbar-width:none;margin:-2px -16px -12px;padding:10px 16px 18px;scroll-padding-inline:16px}
+.accs.flow::-webkit-scrollbar{display:none}.accs.flow button{scroll-snap-align:start;transition:scale .18s ease-out,opacity .18s ease-out,box-shadow .15s}.accs.flow.peek{grid-auto-columns:calc((100% - 8px)/2 - 14px)}.accs.flow:has(.lifted){scroll-snap-type:none}
+@media(min-width:600px){.accs.flow{grid-auto-columns:max(150px,calc((100% - 24px)/4))}.accs.flow.peek{grid-auto-columns:max(150px,calc((100% - 24px)/4 - 12px))}}
 .accs button.held{border:1.5px dashed var(--inv);background:color-mix(in srgb,var(--inv) 10%,var(--card))}
 .item{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;margin-top:8px}
 .item button{padding:4px 9px}.val{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -214,7 +215,6 @@ main{display:flex;flex-direction:column;height:100vh;height:100dvh;padding-botto
 #list{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain}
 #chartBtn{position:static;display:flex;flex-direction:column;min-height:0;overflow-y:auto;scrollbar-width:thin}
 #chartBtn .side{flex:1;justify-content:center}#chartBtn .side .pie{width:min(260px,85%,32vh)}#chartBtn .minis{flex:none}
-.accs{max-height:120px;overflow-y:auto}
 #notes{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;margin-top:8px}#notes[hidden]{display:none}
 #money[hidden]{display:none}
 .kb main{height:auto}
@@ -1185,42 +1185,62 @@ function render() {
   const current = monthKey() === today().slice(0, 7);
   $('cards').innerHTML = Object.entries(TYPES).map(([k, label]) =>
     `<button type="button" data-card="${k}"><span class="mut">${label}</span><b class="${CLS[k]}">${money(t[k])}</b>${k === 'investment' && invest.length ? `<span class="mut">Carteira: ${money(applied(invest))}</span>` : ''}</button>`).join('') +
-    `<div class="saldo"><div class="slides"><button type="button" data-card="balance"><span class="mut">Saldo</span><b class="${t.balance < 0 ? 'out' : ''}">${money(t.balance)}</b><span class="mut">Projetado: ${money(t.projected)}</span></button>${reservedSlides()}</div>${slideDots()}${current ? `<button type="button" id="adjustBtn" title="Ajustar saldo" aria-label="Ajustar saldo">${svg('<path d="M4 20l1-4L16 5a2.100 2.100 0 0 1 3 3L8 19z"/><path d="M14 7l3 3"/>')}</button>` : ''}</div>`;
-  showSlide(slide_);
+    `<div class="saldo"><button type="button" data-card="balance"><span class="mut">Saldo</span><b class="${t.balance < 0 ? 'out' : ''}">${money(t.balance)}</b><span class="mut">Reservado: <span class="inv">${money(reservedTotal())}</span></span></button>${current ? `<button type="button" id="adjustBtn" title="Ajustar saldo" aria-label="Ajustar saldo">${svg('<path d="M4 20l1-4L16 5a2.100 2.100 0 0 1 3 3L8 19z"/><path d="M14 7l3 3"/>')}</button>` : ''}</div>`;
   const held = balances();
-  $('accounts').innerHTML = `<div class="row acchead"><b>Contas</b><button type="button" data-acc="" aria-label="Nova conta">${ui('plus')} Nova</button></div><div class="accs">` + accounts.filter(a => mine(a.id)).map(a =>
+  $('accounts').innerHTML = `<div class="row acchead"><b>Contas</b><button type="button" data-acc="" aria-label="Nova conta">${ui('plus')} Nova</button></div><div class="accs${accClass()}">` + accounts.filter(a => mine(a.id)).map(a =>
     `<button type="button" data-acc="${esc(a.id)}"${a.hold ? ' class="held" title="Conta separada: não soma no saldo"' : ''}>${ico(faceOf(a))}<span class="grow"><span class="mut cut">${esc(a.name)}</span><b class="cut${held[a.id] < 0 ? ' out' : ''}">${money(held[a.id])}</b></span></button>`).join('') + '</div>';
   fitValues();
   renderWho();
+  setupAccs();
   renderDue();
   renderSpend();
   renderList();
   renderChartCard();
   renderNotes();
 }
-// saldo reservado: um quadro para o total (se houver mais de uma conta) e um por conta, ao lado do saldo
-let slide_ = 0;
-function reservedList() {
-  const map = balances(), list = accounts.filter(a => a.hold && mine(a.id)).map(a => ({ id: a.id, label: a.name, value: map[a.id] }));
-  if (list.length > 1) list.unshift({ id: list[0].id, label: 'total', value: Math.round(list.reduce((n, x) => n + x.value, 0) * 100) / 100 });
-  return list;
+// total das contas separadas, fora do saldo
+function reservedTotal() {
+  const map = balances();
+  return Math.round(accounts.filter(a => a.hold && mine(a.id)).reduce((n, a) => n + map[a.id], 0) * 100) / 100 || 0;
 }
-const reservedSlides = () => reservedList().map(x => `<button type="button" class="rsv" data-acc="${esc(x.id)}"><span class="mut cut">Reservado · ${esc(x.label)}</span><b class="${x.value < 0 ? 'out' : 'inv'}">${money(x.value)}</b><span class="mut">Fora do saldo</span></button>`).join('');
-function slideDots() {
-  const n = reservedList().length;
-  return n ? `<div class="dots">${Array.from({ length: n + 1 }, (_, i) => `<button type="button" data-dot="${i}" aria-label="Quadro ${i + 1} do saldo"></button>`).join('')}</div>` : '';
+// contas: passando de uma linha, viram duas e o resto desliza para o lado
+const NARROW = matchMedia('(max-width:599px)');
+function accClass() {
+  const n = accounts.filter(a => mine(a.id)).length, cols = NARROW.matches ? 2 : 4;
+  return n <= cols ? '' : n > cols * 2 ? ' flow peek' : ' flow';
 }
-function markDots() {
-  document.querySelectorAll('#cards [data-dot]').forEach((d, i) => d.classList.toggle('on', i === slide_));
+// quem está saindo da tela encolhe e esmaece conforme desliza
+function fadeAccs(box) {
+  const r = box.getBoundingClientRect(), pad = parseFloat(getComputedStyle(box).paddingLeft) || 0;
+  for (const card of box.children) {
+    if (calm.matches || sort) { card.style.scale = card.style.opacity = ''; continue; }
+    const c = card.getBoundingClientRect();
+    const seen = Math.max(0, Math.min(1, (Math.min(c.right, r.right - pad) - Math.max(c.left, r.left + pad)) / (c.width || 1)));
+    card.style.scale = seen > .98 ? '' : (.9 + .1 * seen).toFixed(3);
+    card.style.opacity = seen > .98 ? '' : (.5 + .5 * seen).toFixed(3);
+  }
 }
-function showSlide(i) {
-  const box = document.querySelector('#cards .slides');
+let accScroll = 0;
+function setupAccs() {
+  const box = document.querySelector('.accs.flow');
   if (!box) return;
-  slide_ = Math.max(0, Math.min(i, box.children.length - 1));
-  box.scrollLeft = slide_ * box.clientWidth;
-  box.addEventListener('scroll', () => { slide_ = Math.round(box.scrollLeft / (box.clientWidth || 1)); markDots(); }, { passive: true });
-  markDots();
+  box.scrollLeft = accScroll;
+  let frame = 0;
+  box.addEventListener('scroll', () => {
+    accScroll = box.scrollLeft;
+    frame ||= requestAnimationFrame(() => { frame = 0; fadeAccs(box); });
+  }, { passive: true });
+  // no computador, a roda do mouse também desliza
+  box.addEventListener('wheel', ev => {
+    const end = box.scrollWidth - box.clientWidth, dir = Math.sign(ev.deltaY);
+    if (Math.abs(ev.deltaX) > Math.abs(ev.deltaY) || (dir < 0 ? box.scrollLeft <= 0 : box.scrollLeft >= end - 1)) return;
+    ev.preventDefault();
+    box.scrollBy({ left: dir * box.clientWidth / 2, behavior: calm.matches ? 'auto' : 'smooth' });
+  }, { passive: false });
+  requestAnimationFrame(() => fadeAccs(box));
 }
+NARROW.addEventListener('change', () => render());
+
 // card de tamanho fixo: valor grande diminui a letra em vez de ser cortado
 function fitValues() {
   for (const el of document.querySelectorAll('#cards b, #cards .mut, .accs b')) {
@@ -1747,14 +1767,14 @@ function renderWho() {
   $('who').innerHTML = views().map(w => `<button type="button" data-scope="${w}" class="${w === scope ? 'on' : ''}" aria-pressed="${w === scope}">${esc(whoName(w))}</button>`).join('');
 }
 function setScope(w) {
-  scope = w; showAll = false; slide_ = 0;
+  scope = w; showAll = false;
   render();
 }
 // arrastar os cards para o lado alterna o perfil
 let swipeFrom = null;
 $('summary').addEventListener('touchstart', ev => {
-  const box = ev.target.closest('.slides'), t = ev.touches[0];
-  swipeFrom = split() && !(box && box.children.length > 1) ? { x: t.clientX, y: t.clientY } : null;
+  const t = ev.touches[0];
+  swipeFrom = split() && !ev.target.closest('.accs.flow') ? { x: t.clientX, y: t.clientY } : null;
 }, { passive: true });
 $('summary').addEventListener('touchend', ev => {
   if (!swipeFrom) return;
@@ -2244,7 +2264,7 @@ let drag = null, swallow = 0, held = false, press = null, sort = null;
 document.addEventListener('touchmove', ev => { if (sort) ev.preventDefault(); }, { passive: false });
 // o card erguido segue o dedo; os outros deslizam até o novo lugar
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-let grab = null;
+let grab = null, edge = 0, last = null;
 const glide = (el, from) => {
   const to = el.getBoundingClientRect(), x = from.left - to.left, y = from.top - to.top;
   if ((x || y) && !calm.matches) el.animate([{ translate: `${x}px ${y}px` }, { translate: '0px 0px' }], { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)' });
@@ -2253,14 +2273,26 @@ function liftCard(el, x, y) {
   const r = el.getBoundingClientRect();
   sort = el; grab = { x: x - r.left, y: y - r.top };
   el.classList.add('lifted');
+  last = { clientX: x, clientY: y };
+  fadeAccs(el.parentElement);
+  clearInterval(edge);
+  edge = setInterval(() => {
+    const box = sort?.parentElement;
+    if (!sort?.isConnected) return clearInterval(edge);
+    const r = box.getBoundingClientRect(), dir = last.clientX > r.right - 48 ? 1 : last.clientX < r.left + 48 ? -1 : 0;
+    const was = box.scrollLeft;
+    box.scrollLeft += dir * 9;
+    if (box.scrollLeft !== was) moveCard(last);
+  }, 30);
 }
 function follow(x, y) {
   sort.style.translate = '';
   const r = sort.getBoundingClientRect();
   sort.style.translate = `${x - grab.x - r.left}px ${y - grab.y - r.top}px`;
 }
-document.addEventListener('pointermove', ev => {
-  if (!sort) return;
+document.addEventListener('pointermove', ev => { if (sort) moveCard(ev); });
+function moveCard(ev) {
+  last = { clientX: ev.clientX, clientY: ev.clientY };
   const over = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.accs button[data-acc]');
   if (over && over !== sort && !over.getAnimations().length) {
     const others = [...sort.parentElement.children].filter(c => c !== sort), was = others.map(c => c.getBoundingClientRect());
@@ -2271,7 +2303,7 @@ document.addEventListener('pointermove', ev => {
     sort.scrollIntoView({ block: 'nearest' });
   }
   follow(ev.clientX, ev.clientY);
-});
+}
 // troca só os lugares das contas visíveis; lançamentos sem conta gravada ficam presos à principal atual
 function reorderAccounts(ids) {
   if (ids.every((id, i) => accounts.filter(a => ids.includes(a.id))[i].id === id)) return;
@@ -2520,7 +2552,6 @@ document.addEventListener('click', ev => {
   else if (d.calstep) { cal = { month: addMonths(cal.month + '-01', +d.calstep).slice(0, 7), day: '' }; showCalendar(); }
   else if (d.calday) { cal.day = d.calday; showCalendar(); }
   else if (d.week) { settings.weekStart = +d.week; save(); showCalendar(); }
-  else if (d.dot) { const box = b.closest('.saldo').querySelector('.slides'); box.scrollTo({ left: +d.dot * box.clientWidth, behavior: 'smooth' }); }
   else if ('acc' in d) d.acc ? showAccount(d.acc) : openAccount('');
   else if (b.id === 'accSave') saveAccount();
   else if (b.id === 'accDel') removeAccount();

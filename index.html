@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-xP2ocDUTl1D9L+95Mop9jmTU892kFBVA896H/fm3E9g='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-ncCEcodCwDpLRBHxN6nWYmviM/vEp4BW0pnopGqsFaI='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>GranaTexto</title>
@@ -35,7 +35,14 @@ details{position:relative}summary{list-style:none}summary::-webkit-details-marke
 @media(min-width:600px){#cards{grid-template-columns:repeat(4,1fr)}}
 #cards [data-card]{display:flex;flex-direction:column;justify-content:center;width:100%;height:100%;min-width:0;overflow:hidden;text-align:left;padding:12px}
 #cards b{display:block;font-size:clamp(14px,4.3vw,17px);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}#cards .mut{white-space:nowrap;overflow:hidden}
-.saldo{position:relative;display:grid;grid-template-rows:100%;min-width:0}#adjustBtn{position:absolute;top:2px;right:2px;padding:10px;border:0;background:none;color:var(--mut);line-height:0}#adjustBtn .ic{width:16px;height:16px}
+.saldo{position:relative;min-width:0;isolation:isolate}.face{position:absolute;inset:0}
+.saldo.two .face{inset:0 6px 6px 0}.face.front{z-index:2}.face.behind{z-index:1;transform:translate(6px,6px)}.face.behind button>*{opacity:0}.face.behind #adjustBtn{visibility:hidden}.face button>*{transition:opacity .25s}
+.saldo.two .face [data-card]{padding-block:6px}
+.face.front.go{animation:to-front .42s ease}.face.behind.go{animation:to-back .42s ease}
+@keyframes to-front{0%{z-index:1;transform:translate(6px,6px)}45%{transform:translate(12px,10px) rotate(2.500deg)}100%{z-index:2;transform:none}}
+@keyframes to-back{0%{z-index:2;transform:none}45%{transform:translate(-14px,-6px) rotate(-3.500deg)}100%{z-index:1;transform:translate(6px,6px)}}
+@media(prefers-reduced-motion:reduce){.face.go{animation:none!important}}
+#adjustBtn{position:absolute;top:2px;right:2px;padding:10px;border:0;background:none;color:var(--mut);line-height:0}#adjustBtn .ic{width:16px;height:16px}
 .accs button{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:scale .15s,box-shadow .15s}.accs button.lifted{scale:1.06;opacity:.95;border:1.5px solid var(--in);box-shadow:0 10px 24px #0008;position:relative;z-index:2;pointer-events:none}
 .accs.flow{grid-template-columns:none;grid-template-rows:repeat(2,auto);grid-auto-flow:column;grid-auto-columns:calc((100% - 8px)/2);overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-behavior:auto;scrollbar-width:none;margin:-2px -16px -12px;padding:10px 16px 18px;scroll-padding-inline:16px}
 .accs.flow::-webkit-scrollbar{display:none}.accs.flow button{scroll-snap-align:start;transition:scale .18s ease-out,opacity .18s ease-out,box-shadow .15s}.accs.flow.peek{grid-auto-columns:calc((100% - 8px)/2 - 14px)}.accs.flow:has(.lifted){scroll-snap-type:none}
@@ -145,6 +152,13 @@ button,summary,select{touch-action:manipulation}
 .dragging.left .reveal{visibility:hidden}.dragging.left .opts{visibility:visible;transition:none}
 .saldo [data-card]{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 /* menus no estilo Material */
+#calc{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:100%;max-width:300px;margin:8px auto 0;animation:calcin .18s ease-out}#calc[hidden]{display:none}
+#calc button{height:40px;padding:0;font-size:18px;font-variant-numeric:tabular-nums}#calc .op{color:var(--note);font-weight:700}#calc .eq{grid-row:span 2;height:auto;background:var(--in);border-color:var(--in);color:var(--on-in)}#calc .zero{grid-column:span 2}
+#calc output{grid-column:1/-1;text-align:right;color:var(--mut);font-variant-numeric:tabular-nums}#calc output:empty{display:none}
+#calc.dock{position:sticky;bottom:0;z-index:8;max-width:316px;padding:8px;background:var(--pop);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 24px #0006}
+#calc.dock.float{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));margin:0 auto}
+@keyframes calcin{from{opacity:0;transform:translateY(-6px)}}@media(max-height:480px){#calc button{height:32px}}
+@media(prefers-reduced-motion:reduce){#calc{animation:none}}
 .pop button:active,.li:active,#bar button:active{background:var(--line)}
 .sec{margin:18px 0 6px;font-size:12px;color:var(--in);letter-spacing:.04em}
 .li{display:flex;align-items:center;gap:14px;width:100%;min-height:56px;padding:8px 4px;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;cursor:pointer}
@@ -156,10 +170,8 @@ input[role=switch]:checked::before{top:2px;left:22px;width:24px;height:24px;back
 /* janelas padrão: título e X em cima, ação principal embaixo */
 dialog h3{font-size:17px}
 dialog .actions button:only-child{width:100%;min-height:44px}
-#mathbar{position:fixed;z-index:8;display:flex;gap:4px;margin:0!important;padding:4px;background:var(--pop);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px #0006}
-#mathbar.flow{position:static;margin-top:8px!important;justify-content:space-between;box-shadow:none}
+
 .swipe .item input{user-select:text;-webkit-user-select:text}
-#mathbar button{width:38px;height:36px;padding:0;font-size:18px}
 @media(pointer:coarse){dialog,dialog *{scrollbar-width:none}dialog::-webkit-scrollbar,dialog ::-webkit-scrollbar{display:none}}
 /* sombras sutis no tema claro */
 :root.light .item,:root.light #cards [data-card],:root.light .accs button,:root.light #chartBtn,:root.light #search,:root.light #noteSearch,:root.light #viewSel,:root.light #moreBtn{box-shadow:0 1px 2px #18181b12,0 4px 14px #18181b0f}
@@ -258,6 +270,7 @@ main{display:flex;flex-direction:column;height:100vh;height:100dvh;padding-botto
 .totals .row{gap:12px}.totals .real b{color:var(--in)}
 #sendBtn{width:100%;margin-top:8px;border-color:var(--note);color:var(--note);font-weight:700}#sendBtn:disabled{opacity:.5;cursor:default}
 /* análise: tudo cabe na janela, sem rolagem */
+#infoDlg.fit.overbar{position:fixed;z-index:3;inset:calc(8px + env(safe-area-inset-top,0px)) var(--r,0px) auto 0;margin:0 auto;height:calc(100% - var(--b,0px) - 16px - env(safe-area-inset-top,0px));max-height:none;box-shadow:0 0 0 100vmax #000a}
 #infoDlg.fit{height:94vh;height:94dvh;max-height:94vh;max-height:94dvh;overflow:hidden}
 #infoDlg.fit[open]{display:flex;flex-direction:column}
 #infoDlg.fit>.row{flex:none}
@@ -451,7 +464,6 @@ html.locked body>*:not(#lock){display:none!important}
   <div class="row"><h3 id="saldoTitle">Ajustar saldo</h3><button type="button" data-close aria-label="Fechar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="mut">Informe o saldo real. A diferença entra como um lançamento de ajuste.</div>
   <input id="saldoInput" inputmode="decimal" autocomplete="off" aria-label="Saldo real" style="width:100%">
-  <div class="mut" id="saldoHint" hidden></div>
   <label class="mut field2" id="saldoAccBox">Conta que recebe a diferença<select id="saldoAcc"></select></label>
   <div class="actions"><button type="button" id="saldoSave" class="primary">Salvar</button></div>
 </dialog>
@@ -522,7 +534,7 @@ html.locked body>*:not(#lock){display:none!important}
   <div class="actions"><button type="button" id="viewSave" class="primary">Baixar</button></div>
 </dialog>
 
-<div id="mathbar" role="toolbar" aria-label="Operações" hidden><button type="button" data-op="+">+</button><button type="button" data-op="−">−</button><button type="button" data-op="×">×</button><button type="button" data-op="÷">÷</button><button type="button" data-op="(">(</button><button type="button" data-op=")">)</button></div>
+<div id="calc" role="group" aria-label="Calculadora" hidden><output id="calcOut" aria-live="polite"></output><button type="button" data-key="C" aria-label="Limpar">C</button><button type="button" data-key="⌫" aria-label="Apagar">⌫</button><button type="button" data-key="÷" class="op" aria-label="Dividir">÷</button><button type="button" data-key="×" class="op" aria-label="Multiplicar">×</button><button type="button" data-key="7">7</button><button type="button" data-key="8">8</button><button type="button" data-key="9">9</button><button type="button" data-key="−" class="op" aria-label="Subtrair">−</button><button type="button" data-key="4">4</button><button type="button" data-key="5">5</button><button type="button" data-key="6">6</button><button type="button" data-key="+" class="op" aria-label="Somar">+</button><button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button><button type="button" data-key="=" class="eq" aria-label="Calcular">=</button><button type="button" data-key="0" class="zero">0</button><button type="button" data-key=",">,</button></div>
 <div id="toast" role="status" hidden></div>
 <div id="pull" role="status" hidden></div>
 
@@ -1068,7 +1080,8 @@ function totals() {
   return {
     ...done,
     balance: freeBalance([...settled(month), ...settled(before)]),
-    projected: freeBalance([...month, ...before, ...(settings.cumulativeBalance ? [] : overdue())])
+    projected: freeBalance([...month, ...before, ...(settings.cumulativeBalance ? [] : overdue())]),
+    ahead: [...month, ...before, ...overdue()].some(isPending)
   };
 }
 // saldo disponível: o que está em conta reservada não entra; transferir para ela tira do saldo
@@ -1160,7 +1173,6 @@ function openAdjust(id = '') {
   const free = accounts.filter(a => !a.hold && mine(a.id));
   $('saldoAccBox').hidden = !!id || free.length < 2;
   $('saldoAcc').innerHTML = options(id ? accounts : free, id || free[0]?.id);
-  $('saldoHint').hidden = true;
   $('saldoDlg').showModal();
   $('saldoInput').select();
 }
@@ -1185,7 +1197,7 @@ function render() {
   const current = monthKey() === today().slice(0, 7);
   $('cards').innerHTML = Object.entries(TYPES).map(([k, label]) =>
     `<button type="button" data-card="${k}"><span class="mut">${label}</span><b class="${CLS[k]}">${money(t[k])}</b>${k === 'investment' && invest.length ? `<span class="mut">Carteira: ${money(applied(invest))}</span>` : ''}</button>`).join('') +
-    `<div class="saldo"><button type="button" data-card="balance"><span class="mut">Saldo</span><b class="${t.balance < 0 ? 'out' : ''}">${money(t.balance)}</b><span class="mut">Reservado: <span class="inv">${money(reservedTotal())}</span></span></button>${current ? `<button type="button" id="adjustBtn" title="Ajustar saldo" aria-label="Ajustar saldo">${svg('<path d="M4 20l1-4L16 5a2.100 2.100 0 0 1 3 3L8 19z"/><path d="M14 7l3 3"/>')}</button>` : ''}</div>`;
+    `<div class="saldo${t.ahead ? ' two' : ''}"><div class="face ${t.ahead && saldoFront ? 'behind' : 'front'}"><button type="button" data-card="balance"><span class="mut">Saldo</span><b class="${t.balance < 0 ? 'out' : ''}">${money(t.balance)}</b><span class="mut">Reservado: <span class="inv">${money(reservedTotal())}</span></span></button>${current ? `<button type="button" id="adjustBtn" title="Ajustar saldo" aria-label="Ajustar saldo">${svg('<path d="M4 20l1-4L16 5a2.100 2.100 0 0 1 3 3L8 19z"/><path d="M14 7l3 3"/>')}</button>` : ''}</div>${t.ahead ? `<div class="face ${saldoFront ? 'front' : 'behind'}"><button type="button" data-card="balance"><span class="mut">Saldo previsto</span><b class="${t.projected < 0 ? 'out' : ''}">${money(t.projected)}</b><span class="mut">A efetivar: ${money(Math.round((t.projected - t.balance) * 100) / 100)}</span></button></div>` : ''}</div>`;
   const held = balances();
   $('accounts').innerHTML = `<div class="row acchead"><b>Contas</b><button type="button" data-acc="" aria-label="Nova conta">${ui('plus')} Nova</button></div><div class="accs${accClass()}">` + accounts.filter(a => mine(a.id)).map(a =>
     `<button type="button" data-acc="${esc(a.id)}"${a.hold ? ' class="held" title="Conta separada: não soma no saldo"' : ''}>${ico(faceOf(a))}<span class="grow"><span class="mut cut">${esc(a.name)}</span><b class="cut${held[a.id] < 0 ? ' out' : ''}">${money(held[a.id])}</b></span></button>`).join('') + '</div>';
@@ -1197,6 +1209,17 @@ function render() {
   renderList();
   renderChartCard();
   renderNotes();
+}
+// dois cards empilhados: o toque troca qual fica na frente
+let saldoFront = 0;
+function swapSaldo() {
+  saldoFront = saldoFront ? 0 : 1;
+  for (const face of document.querySelectorAll('.saldo .face')) {
+    const front = face.classList.contains('behind');
+    face.classList.remove('front', 'behind', 'go');
+    void face.offsetWidth;   // reinicia a animação em toques seguidos
+    face.classList.add(front ? 'front' : 'behind', 'go');
+  }
 }
 // total das contas separadas, fora do saldo
 function reservedTotal() {
@@ -1411,7 +1434,7 @@ function repText({ rep, value }) {
 function fieldHtml(name, label) {
   if (form.editing !== name) return `<button type="button" class="field" data-field="${name}">${esc(label)}</button>`;
   const type = { time: 'time', date: 'date', value: 'text' }[name];
-  return `<input class="field" id="fieldInput" data-name="${name}" type="${type}" value="${esc(form[name])}" ${name === 'value' ? 'inputmode="decimal" size="9" data-math' : ''}>`;
+  return `<input class="field" id="fieldInput" data-name="${name}" type="${type}" value="${esc(form[name])}" ${name === 'value' ? `inputmode="${NUMPAD}" size="9" data-math` : ''}>`;
 }
 function renderForm() {
   const editing = !!form.id;
@@ -1584,8 +1607,31 @@ function openInfo(title, html, mode = '') {
   $('infoDlg').classList.toggle('fit', mode === 'analysis');
   $('infoTitle').textContent = title;
   $('infoBody').innerHTML = html;
-  if (!$('infoDlg').open) $('infoDlg').showModal();
+  // a análise abre sem ser modal, para a barra continuar visível e utilizável
+  const dlg = $('infoDlg'), over = mode === 'analysis';
+  if (dlg.open && dlg.classList.contains('overbar') !== over) dlg.close();
+  dlg.classList.toggle('overbar', over);
+  document.querySelector('main').inert = over;
+  if (over) clearBar();
+  if (!dlg.open) over ? dlg.show() : dlg.showModal();
 }
+// mede a barra: embaixo sobra altura, na lateral sobra largura
+function clearBar() {
+  const r = $('bar').getBoundingClientRect(), side = r.height > r.width;
+  $('infoDlg').style.setProperty('--b', side ? '0px' : `${Math.round(window.innerHeight - r.top)}px`);
+  $('infoDlg').style.setProperty('--r', side ? `${Math.round(window.innerWidth - r.left)}px` : '0px');
+}
+const overOpen = () => $('infoDlg').open && $('infoDlg').classList.contains('overbar');
+window.addEventListener('resize', () => { if (overOpen()) { clearBar(); fitAnalysis(); } });
+$('infoDlg').addEventListener('close', () => { if (!overOpen()) document.querySelector('main').inert = false; });
+// tocar fora, na barra ou Esc fecha a análise
+document.addEventListener('click', ev => {
+  if (!overOpen() || !ev.target.isConnected || ev.target.closest('dialog, #toast')) return;
+  if (ev.target.closest('#navChart')) ev.stopPropagation();
+  $('infoDlg').close();
+  document.querySelector('main').inert = false;
+}, true);
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && overOpen() && !document.querySelector('dialog:modal')) $('infoDlg').close(); });
 
 /* ---------- detalhes do lançamento, extrato da conta e pagamento ---------- */
 let detailId = '', detailBack = null, accView = '', payId = '';
@@ -1650,6 +1696,7 @@ function openPay(e) {
   $('payValue').value = signed(e.value);
   $('payAcc').innerHTML = options(accounts, accOf(e));
   $('payDlg').showModal();
+  $('payValue').select();
 }
 // pagamento total efetiva o lançamento; parcial cria o que foi pago e mantém o restante pendente
 function pay() {
@@ -2406,7 +2453,7 @@ function editInline(el) {
   input.id = 'inline';
   input.setAttribute('aria-label', { description: 'Nome', date: 'Data', value: 'Valor' }[field]);
   if (field === 'date') input.type = 'date';
-  if (field === 'value') { input.inputMode = 'decimal'; input.dataset.math = ''; }
+  if (field === 'value') { input.inputMode = NUMPAD; input.dataset.math = ''; }
   if (field === 'description') input.maxLength = 140;
   const start = field === 'value' ? e.value.toFixed(2).replace('.', ',') : e[field];
   input.value = start;
@@ -2467,11 +2514,11 @@ document.addEventListener('click', ev => {
   for (const d of document.querySelectorAll('details[open]:not(#extraBox)')) if (!d.contains(ev.target)) d.open = false;
   const b = ev.target.closest('button');
   // fecha o campo aberto ao tocar fora dele
-  if (form.editing && ev.target.isConnected && !ev.target.closest('#preview, #mathbar')) { form.editing = ''; renderForm(); }
+  if (form.editing && ev.target.isConnected && !ev.target.closest('#preview, #calc')) { form.editing = ''; renderForm(); }
   // fecha as opções dos outros itens
   for (const w of document.querySelectorAll('.swipe.open')) if (!w.contains(ev.target)) slide(w, false);
   if (!b) return;
-  if (b.dataset.op) return typeOperator(b.dataset.op);
+  if (b.dataset.key) return calcKey(b.dataset.key);
   if ('more' in b.dataset) { const w = b.closest('.swipe'); return slide(w, ev.pointerType === 'mouse' || !w.classList.contains('open')); }
   const d = b.dataset;
   if ('toggleTheme' in d) { settings.theme = document.documentElement.classList.contains('light') ? 'dark' : 'light'; applyTheme(); return save(); }
@@ -2485,6 +2532,7 @@ document.addEventListener('click', ev => {
   if ('close' in d) b.closest('dialog').close();
   else if (d.step) { const x = new Date(view.year, view.month + +d.step, 1); view.year = x.getFullYear(); view.month = x.getMonth(); showAll = false; render(); }
   else if (d.card === 'investment') showInvest();
+  else if (d.card === 'balance' && b.closest('.saldo.two')) swapSaldo();
   else if (d.card) {
     const list = sorted(monthEntries().filter(e => d.card === 'balance' || ofType(e, d.card)));
     openInfo(TYPES[d.card] || 'Resumo do mês', list.map(e => itemHtml(e, '')).join('') || '<div class="empty">Nenhum lançamento.</div>', 'card');
@@ -2713,46 +2761,54 @@ function calc(text) {
   return i === tokens.length && Number.isFinite(value) && Math.abs(value) < 1e12 ? Math.round(value * 100) / 100 || 0 : NaN;
 }
 const amountOf = text => { const v = calc(text); return v > 0 ? v : 0; };
-// teclado numérico não tem os sinais: uma barrinha aparece junto do campo
+// mini calculadora: aparece ao editar um valor; no toque ela substitui o teclado do aparelho
 let mathField = null;
-function placeMathbar() {
-  if (!mathField?.isConnected) return hideMathbar();
-  const bar = $('mathbar'), r = mathField.getBoundingClientRect();
-  if (bar.classList.contains('flow')) return;
-  bar.style.top = `${r.bottom + 6}px`;
-  bar.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - bar.offsetWidth - 8))}px`;
+const NUMPAD = matchMedia('(pointer:coarse)').matches ? 'none' : 'decimal';
+function hideCalc() { mathField = null; $('calc').hidden = true; }
+function calcPreview() {
+  const text = mathField?.value || '', v = calc(text);
+  $('calcOut').textContent = /[+*\/×÷()x]|.[-−]/i.test(text) && Number.isFinite(v) ? `= ${money(v)}` : '';
 }
-// na janela de saldo a barra fica fixa: sumir ao perder o foco deslocaria o botão Salvar no meio do toque
-function hideMathbar() {
-  if ($('mathbar').classList.contains('flow')) return;
-  mathField = null; $('mathbar').hidden = true;
+function showCalc(field) {
+  const pad = $('calc'), dlg = field.closest('dialog');
+  // no formulário fica abaixo dos campos; na lista e na edição rápida, presa ao rodapé
+  const dock = field.id === 'inline' || field.matches('.lv');
+  mathField = field;
+  if (field.id === 'fieldInput') $('preview').after(pad);
+  else if (dock) (dlg || document.body).append(pad);
+  else (field.closest('.opts2, label') || field).after(pad);
+  pad.classList.toggle('dock', dock);
+  pad.classList.toggle('float', dock && !dlg);
+  pad.hidden = false;
+  calcPreview();
 }
-function typeOperator(op) {
-  if (!mathField) return;
-  mathField.setRangeText(op, mathField.selectionStart, mathField.selectionEnd, 'end');
-  mathField.dispatchEvent(new Event('input', { bubbles: true }));
-  mathField.focus();
+function calcKey(key) {
+  const f = mathField;
+  if (!f?.isConnected) return hideCalc();
+  let from = f.selectionStart, to = f.selectionEnd;
+  if (key === 'C') f.value = '';
+  else if (key === '=') { const v = calc(f.value); if (!Number.isFinite(v)) return toast('Conta incompleta.'); f.value = v.toFixed(2).replace('.', ','); }
+  else {
+    if (key === '⌫' && from === to) from = Math.max(0, from - 1);
+    f.setRangeText(key === '⌫' ? '' : key, from, to, 'end');
+  }
+  f.dispatchEvent(new Event('input', { bubbles: true }));
+  f.focus();
 }
-$('mathbar').addEventListener('pointerdown', ev => ev.preventDefault());   // o campo não perde o foco
+$('calc').addEventListener('pointerdown', ev => ev.preventDefault());   // o campo não perde o foco
 document.addEventListener('focusin', ev => {
-  if (!ev.target.matches('[data-math]')) return;
-  mathField = ev.target;
-  // na janela de saldo a barra entra no fluxo, para não cobrir os outros campos
-  const flow = ev.target.id === 'saldoInput';
-  flow ? ev.target.after($('mathbar')) : (ev.target.closest('dialog') || document.body).append($('mathbar'));
-  $('mathbar').classList.toggle('flow', flow);
-  $('mathbar').hidden = false;
-  placeMathbar();
+  if (ev.target.matches('[data-math]')) showCalc(ev.target);
+  else if (ev.target.matches('input, textarea, select, [contenteditable]')) hideCalc();
 });
-document.addEventListener('focusout', ev => { if (ev.target === mathField) hideMathbar(); });
-window.addEventListener('resize', () => mathField && placeMathbar());
-document.addEventListener('scroll', () => mathField && placeMathbar(), true);
+document.addEventListener('focusout', ev => {
+  if (ev.target !== mathField) return;
+  // presa ao rodapé some junto com o campo; no formulário permanece, para os botões não pularem
+  setTimeout(() => { if (mathField && (!mathField.isConnected || ($('calc').classList.contains('dock') && document.activeElement !== mathField))) hideCalc(); }, 0);
+});
+document.addEventListener('input', ev => { if (ev.target === mathField) calcPreview(); });
+document.addEventListener('close', ev => { if (mathField && ev.target.contains(mathField)) hideCalc(); }, true);
 $('saldoInput').dataset.math = '';
-$('saldoInput').addEventListener('input', () => {
-  const text = $('saldoInput').value, v = calc(text), show = /[+*\/×÷()x]|.[-−]/i.test(text) && Number.isFinite(v);
-  $('saldoHint').hidden = !show;
-  if (show) $('saldoHint').textContent = `= ${money(v)}`;
-});
+for (const el of document.querySelectorAll('[data-math]')) el.inputMode = NUMPAD;
 
 // o download precisa partir de um toque: aproveita o mesmo que salvou
 document.addEventListener('click', () => { justSaved = false; }, true);
@@ -2844,7 +2900,7 @@ const totalsOf = items => {
 function addRow(item = { t: '', v: 0, ok: false }, after) {
   const row = document.createElement('div');
   row.className = `li-row${item.ok ? ' ok' : ''}`;
-  row.innerHTML = `<input type="checkbox" aria-label="Ok"${item.ok ? ' checked' : ''}><input class="lt" maxlength="140" autocapitalize="sentences" placeholder="Item (ex: Arroz 25,90)" aria-label="Item" value="${esc(item.t)}"><input class="lv" inputmode="decimal" placeholder=" " aria-label="Valor" value="${item.v ? signed(item.v) : ''}"><button type="button" data-rmitem aria-label="Remover item">${ui('x')}</button>`;
+  row.innerHTML = `<input type="checkbox" aria-label="Ok"${item.ok ? ' checked' : ''}><input class="lt" maxlength="140" autocapitalize="sentences" placeholder="Item (ex: Arroz 25,90)" aria-label="Item" value="${esc(item.t)}"><input class="lv" inputmode="${NUMPAD}" data-math placeholder=" " aria-label="Valor" value="${item.v ? signed(item.v) : ''}"><button type="button" data-rmitem aria-label="Remover item">${ui('x')}</button>`;
   after ? after.after(row) : $('noteItems').append(row);
   return row;
 }

@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-TuhrlqP7Fz+YjHd6caOc0E7j8tt6rmyGS8mWYiqddW0='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-zkCeW1BK1P02/7VLokH+VcmnYgZMZPwcldXOrGn8lkk='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>GranaTexto</title>
@@ -2006,7 +2006,6 @@ function showCalendar() {
   const day = sorted(by[cal.day] || []);
   openInfo('Calendário',
     `<div class="row"><button type="button" data-calstep="-1" aria-label="Mês anterior">${ui('left')}</button><b>${MONTHS[m - 1]} ${y}</b><button type="button" data-calstep="1" aria-label="Próximo mês">${ui('right')}</button></div>
-     <div class="modes" role="group" aria-label="Início da semana">${[['0', 'Dom a Sáb'], ['1', 'Seg a Dom']].map(([k, l]) => `<button type="button" data-week="${k}" class="${settings.weekStart === +k ? 'on' : ''}">${l}</button>`).join('')}</div>
      <div class="cal">${Array.from({ length: 7 }, (_, i) => `<span class="mut">${WEEKDAYS[(i + settings.weekStart) % 7]}</span>`).join('')}${'<span></span>'.repeat(offset)}${cells}</div>
      <h3 class="sec">${cal.day ? brDate(cal.day) : 'Toque em um dia'}</h3>
      ${day.map(e => itemHtml(e, '')).join('') || (cal.day ? '<div class="empty">Nenhum lançamento neste dia.</div>' : '')}`, 'calendar');
@@ -2037,7 +2036,7 @@ for (const id of ['entryDlg', 'noteDlg', 'infoDlg']) {
 const PAGES = [
   ['couple', 'Conta em casal', 'Dois perfis, saldos juntos ou separados', '<circle cx="8" cy="8" r="3.500"/><circle cx="17" cy="9" r="3"/><path d="M2 20c0-4 2.500-6 6-6s6 2 6 6M15 14c4 0 7 2 7 5"/>'],
   ['profile', 'Perfil', 'Seu nome no app', '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.500-6 8-6s8 2 8 6"/>'],
-  ['prefs', 'Preferências', 'Saldo acumulativo e IA local', '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3" class="f"/><circle cx="8" cy="17" r="3" class="f"/>'],
+  ['prefs', 'Preferências', 'Saldo, avisos, calendário e IA', '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3" class="f"/><circle cx="8" cy="17" r="3" class="f"/>'],
   ['cats', 'Categorias e ícones', 'Criar categorias e trocar ícones', '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2" class="f"/><rect x="4" y="13" width="7" height="7" rx="2" class="f"/><rect x="13" y="13" width="7" height="7" rx="2"/>'],
   ['data', 'Dados e backup', 'Backup, exportação, itens excluídos', '<path d="M12 3v12M7 11l5 5 5-5M4 20h16"/>']
 ];
@@ -2061,6 +2060,7 @@ function showSettings(page = settingsPage) {
      <p class="mut">Fica salvo só neste aparelho e vai junto no backup. Ainda não há login nem sincronização entre aparelhos.</p>`,
     prefs: () => `${toggle('cumulative', settings.cumulativeBalance, 'Saldo acumulativo', 'Soma o saldo dos meses anteriores.')}
      <label class="li"><span class="grow">Aviso de contas<span class="mut">Quantos dias antes do vencimento.</span></span><select id="remind">${[1, 3, 7].map(n => `<option value="${n}"${settings.remind === n ? ' selected' : ''}>${plural(n, 'dia', 'dias')}</option>`).join('')}</select></label>
+     <label class="li"><span class="grow">Início da semana<span class="mut">Como o calendário organiza os dias.</span></span><select id="weekStart">${[['0', 'Dom a Sáb'], ['1', 'Seg a Dom']].map(([k, l]) => `<option value="${k}"${settings.weekStart === +k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
      ${toggle('aiToggle', settings.ai, 'IA local', 'Aprende com suas escolhas, só neste navegador.')}
      ${action('forgetBtn', ui('undo'), 'Apagar aprendizado', 'A IA volta ao padrão.')}`,
     cats: () => `<h3 class="sec">Categorias personalizadas</h3>
@@ -2649,7 +2649,6 @@ document.addEventListener('click', ev => {
   else if (b.id === 'spend') showSpend();
   else if (d.calstep) { cal = { month: addMonths(cal.month + '-01', +d.calstep).slice(0, 7), day: '' }; showCalendar(); }
   else if (d.calday) { cal.day = d.calday; showCalendar(); }
-  else if (d.week) { settings.weekStart = +d.week; save(); showCalendar(); }
   else if ('acc' in d) d.acc ? showAccount(d.acc) : openAccount('');
   else if (b.id === 'accSave') saveAccount();
   else if (b.id === 'accDel') removeAccount();
@@ -2681,6 +2680,7 @@ $('infoBody').addEventListener('change', ev => {
   if (ev.target.id === 'partnerName') { renamePartner(ev.target.value); save(); render(); showSettings(); }
   if (ev.target.dataset.owner) { setOwner(accounts.find(a => a.id === ev.target.dataset.owner), ev.target.value); save(); render(); showSettings(); }
   if (ev.target.id === 'goal') { const v = ev.target.value.trim(); settings.goal = v ? Math.max(0, amountOf(v) || 0) : 0; save(); render(); showSpend(); }
+  if (ev.target.id === 'weekStart') { settings.weekStart = +ev.target.value; save(); }
   if (ev.target.id === 'remind') { settings.remind = +ev.target.value; save(); render(); }
   if (ev.target.id === 'aiToggle') { settings.ai = ev.target.checked; save(); }
   if (ev.target.id === 'autoFile') { settings.autoFile = ev.target.checked; save(); }

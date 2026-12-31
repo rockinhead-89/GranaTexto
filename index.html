@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-ncCEcodCwDpLRBHxN6nWYmviM/vEp4BW0pnopGqsFaI='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-TuhrlqP7Fz+YjHd6caOc0E7j8tt6rmyGS8mWYiqddW0='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>GranaTexto</title>
@@ -107,12 +107,14 @@ button,summary,select{touch-action:manipulation}
 .item>[data-open] .ic{width:28px;height:28px;display:block}
 .emojis .ic{width:26px;height:26px}
 /* barra flutuante de atalhos */
-#bar{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:4;display:flex;align-items:center;justify-content:space-between;gap:2px;width:min(430px,calc(100% - 20px));padding:6px 8px;background:var(--card);border:1px solid var(--line);border-radius:28px;box-shadow:0 10px 30px #0006;animation:fadeIn .45s ease .65s backwards}
+#bar{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:4;display:flex;align-items:stretch;gap:10px;width:min(440px,calc(100% - 20px));animation:fadeIn .45s ease .65s backwards}
+.tabs{flex:1;min-width:0;display:flex;align-items:center;gap:2px;padding:6px 8px;background:var(--card);border:1px solid var(--line);border-radius:28px;box-shadow:0 10px 30px #0006}
 #bar button span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #bar button{position:relative;flex:1;min-width:0;display:grid;justify-items:center;gap:1px;border:0;background:none;color:var(--mut);padding:9px 0;font-size:11px}
-#bar button .ic{width:44px;height:26px;padding:2px 0;border-radius:99px}
-#bar button.on{color:var(--txt);font-weight:700}#bar button.on .ic{background:var(--line)}
-#bar #fab{flex:none;width:54px;height:54px;padding:0;border-radius:18px;display:grid;place-items:center;background:var(--in);color:var(--on-in)}
+#bar button .ic{width:44px;height:26px;padding:2px 0;transition:color .2s,scale .2s}
+#bar button.on{color:var(--in);font-weight:700}#bar button.on .ic{scale:1.15;stroke-width:2.300}.notes #bar button.on{color:var(--note)}
+body:has(#infoDlg.overbar[open]) #bar .tabs button{color:var(--mut)}body:has(#infoDlg.overbar[open]) #bar .tabs #navChart{color:var(--in)}body:has(#infoDlg.overbar[open]) #bar .tabs button .ic{scale:1;stroke-width:1.800}body:has(#infoDlg.overbar[open]) #bar #navChart .ic{scale:1.15;stroke-width:2.300}
+#bar #fab{flex:none;align-self:center;width:58px;height:58px;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--in);color:var(--on-in);box-shadow:0 10px 30px #0006}
 #bar #fab .ic{width:28px;height:28px;stroke-width:2.600;padding:0;border-radius:0}
 .notes #bar #fab,.noted .primary{background:var(--note);border-color:var(--note);color:var(--on-note)}
 .typing #bar,.kb #bar{display:none}
@@ -175,7 +177,7 @@ dialog .actions button:only-child{width:100%;min-height:44px}
 @media(pointer:coarse){dialog,dialog *{scrollbar-width:none}dialog::-webkit-scrollbar,dialog ::-webkit-scrollbar{display:none}}
 /* sombras sutis no tema claro */
 :root.light .item,:root.light #cards [data-card],:root.light .accs button,:root.light #chartBtn,:root.light #search,:root.light #noteSearch,:root.light #viewSel,:root.light #moreBtn{box-shadow:0 1px 2px #18181b12,0 4px 14px #18181b0f}
-:root.light #bar{box-shadow:0 8px 24px #18181b26}
+:root.light .tabs,:root.light #bar #fab{box-shadow:0 8px 24px #18181b26}
 /* abertura: o ícone surge e o app abre a partir dele */
 #splash{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:var(--bg);pointer-events:none;animation:splashOut .35s ease .65s forwards}
 #splash svg{width:88px;height:88px;animation:iconIn .5s cubic-bezier(.2,.8,.2,1) both,iconOut .35s ease .65s forwards}
@@ -184,7 +186,7 @@ dialog .actions button:only-child{width:100%;min-height:44px}
 @keyframes iconOut{to{transform:scale(2.6);opacity:0}}
 @keyframes appIn{from{opacity:0;transform:scale(.94)}}
 @keyframes fadeIn{from{opacity:0}}
-@media(prefers-reduced-motion:reduce){#splash{display:none}main,#bar{animation:none}}
+@media(prefers-reduced-motion:reduce){#splash{display:none}main,#bar{animation:none}#bar button .ic{transition:none}}
 #unpayBtn{width:100%;min-height:44px;color:var(--warn);border-color:var(--fut-line)}
 /* cards do topo: todos do mesmo tamanho */
 #histHead{margin-top:18px}
@@ -214,8 +216,9 @@ main{position:relative;padding-top:10px;padding-bottom:16px;padding-right:calc(9
 header{min-height:40px}
 #months{position:absolute;top:12px;left:calc(50% - 38px);transform:translateX(-50%);margin:0;white-space:nowrap}
 #money{margin-top:10px}
-#bar{left:auto;right:calc(max(0px,(100% - 1360px) / 2) + 10px + env(safe-area-inset-right,0px));top:50%;bottom:auto;transform:translateY(-50%);flex-direction:column;width:72px;gap:4px;padding:8px 6px;max-height:calc(100% - 16px);overflow-y:auto;scrollbar-width:none}
-#bar button{flex:none;width:100%;padding:8px 0}#bar #fab{width:52px;height:52px;order:-1}
+#bar{left:auto;right:calc(max(0px,(100% - 1360px) / 2) + 10px + env(safe-area-inset-right,0px));top:50%;bottom:auto;transform:translateY(-50%);flex-direction:column;width:72px;gap:10px}
+.tabs{flex:none;flex-direction:column;gap:4px;padding:8px 6px}
+#bar button{flex:none;width:100%;padding:8px 0}#bar #fab{width:56px;height:56px}
 #toast{bottom:14px}
 .kb main{padding-bottom:var(--kbh)}
 }
@@ -234,7 +237,7 @@ main{display:flex;flex-direction:column;height:100vh;height:100dvh;padding-botto
 @media (orientation:landscape) and (min-width:560px) and (max-height:480px){
 #cards{grid-auto-rows:66px}#noteList[data-view=tiles]{grid-auto-rows:104px}.tile .excerpt{-webkit-line-clamp:3}#cards [data-card]{padding:4px 8px}#cards b{font-size:15px}
 .accs button{height:46px}#accounts,#histHead,#chartBtn{margin-top:10px}
-#bar{gap:0;padding:6px}#bar button{padding:4px 0}#bar #fab{width:44px;height:44px}
+#bar{gap:6px}.tabs{gap:0;padding:6px}#bar button{padding:4px 0}#bar #fab{width:46px;height:46px}
 }
 /* marcas de anexo e nota acima do valor */
 .vbox{display:grid;justify-items:end;align-content:center;gap:1px;flex:none}
@@ -250,9 +253,13 @@ main{display:flex;flex-direction:column;height:100vh;height:100dvh;padding-botto
 /* nota rápida e lista */
 .kinds button{font-size:13px}.noted .kinds .on{color:var(--note)}
 /* editor como folha de caderno: texto direto sobre as linhas, sem caixas */
-#noteTitle,#noteBody,.li-row input:not([type=checkbox]){background-color:transparent;border:0;border-radius:0;padding:0 2px}
+#noteTitle,.li-row input:not([type=checkbox]){background-color:transparent;border:0;border-radius:0;padding:0 2px}
 #noteTitle{width:100%;height:36px;font-size:18px;font-weight:700;border-bottom:2px solid var(--line)}#noteTitle:focus{border-color:var(--note)}
-#noteBody{display:block;min-height:240px;line-height:30px;resize:none;overflow:hidden;background-image:repeating-linear-gradient(transparent 0 29px,var(--line) 29px 30px)}
+#noteBody{display:block;min-height:240px;padding:0 2px;line-height:30px;white-space:pre-wrap;overflow-wrap:anywhere;cursor:text;background-image:repeating-linear-gradient(transparent 0 29px,var(--line) 29px 30px)}
+#noteBody:empty::before{content:attr(data-placeholder);color:var(--mut);pointer-events:none}
+#noteBody h3{margin:0;font-size:19px;line-height:30px}#noteBody ul,#noteBody ol{margin:0;padding-left:24px}#noteBody p{margin:0}
+#fmtBar{display:flex;gap:3px;margin:4px 0}#fmtBar button{flex:1 1 0;max-width:40px;min-width:0;height:34px;padding:0;line-height:1}#fmtBar .hist{display:contents}#undoBtn{margin-left:auto}#fmtBar button:disabled{opacity:.35;cursor:default}
+#fmt{display:contents}#fmt[hidden]{display:none}
 #noteBody:focus-visible,#noteTitle:focus-visible,.li-row input:not([type=checkbox]):focus-visible{outline:0}
 #noteDlg .kinds{background:none;padding:0;justify-content:flex-end}#noteDlg .kinds button{flex:none;padding:3px 10px}
 .li-row{display:flex;align-items:center;gap:8px;min-height:34px;border-bottom:1px solid var(--line)}
@@ -391,11 +398,13 @@ html.locked body>*:not(#lock){display:none!important}
   </div>
 </main>
 <nav id="bar" aria-label="Atalhos">
+  <div class="tabs">
   <button type="button" id="navMoney" title="Finanças" class="on"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 7l12-4v4M17 13.500h.01"/></svg><span>Finanças</span></button>
   <button type="button" id="navChart" title="Análise"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 3.500a9 9 0 0 1 5.500 5.500H15z" class="f"/></svg><span>Análise</span></button>
-  <button type="button" id="fab" class="primary" aria-label="Novo lançamento"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></button>
   <button type="button" id="navNotes" title="Notas"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4M8 11h8M8 15h6"/></svg><span>Notas</span></button>
   <button type="button" id="navSettings" title="Ajustes"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3" class="f"/><circle cx="8" cy="17" r="3" class="f"/></svg><span>Ajustes</span></button>
+  </div>
+  <button type="button" id="fab" class="primary" aria-label="Novo lançamento"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></button>
 </nav>
 
 <dialog id="entryDlg">
@@ -491,8 +500,9 @@ html.locked body>*:not(#lock){display:none!important}
   <div class="row"><h3 id="noteHead"></h3><button type="button" data-close aria-label="Fechar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <input id="noteTitle" maxlength="120" autocapitalize="sentences" placeholder="Título (ex: Lista de compras)" aria-label="Título">
   <div class="modes kinds" role="group" aria-label="Formato da nota"><button type="button" data-kind="text">Nota rápida</button><button type="button" data-kind="list">Lista</button></div>
+  <div id="fmtBar" role="toolbar" aria-label="Edição"><div id="fmt"><button type="button" data-fmt="bold" aria-label="Negrito" title="Negrito"><b>N</b></button><button type="button" data-fmt="italic" aria-label="Itálico" title="Itálico"><i>I</i></button><button type="button" data-fmt="underline" aria-label="Sublinhado" title="Sublinhado"><u>S</u></button><button type="button" data-fmt="strikeThrough" aria-label="Riscado" title="Riscado"><s>T</s></button><button type="button" data-fmt="heading" aria-label="Título" title="Título">H</button><button type="button" data-fmt="insertUnorderedList" aria-label="Lista com marcadores" title="Lista com marcadores">•</button><button type="button" data-fmt="insertOrderedList" aria-label="Lista numerada" title="Lista numerada">1.</button></div><div class="hist"><button type="button" id="undoBtn" aria-label="Desfazer" title="Desfazer">↶</button><button type="button" id="redoBtn" aria-label="Refazer" title="Refazer">↷</button></div></div>
   <div id="textBox">
-    <textarea id="noteBody" rows="4" maxlength="20000" autocapitalize="sentences" aria-label="Texto da nota" placeholder="Escreva aqui"></textarea>
+    <div id="noteBody" contenteditable="true" role="textbox" aria-multiline="true" autocapitalize="sentences" aria-label="Texto da nota" data-placeholder="Escreva aqui"></div>
     <button type="button" id="launchBtn" hidden></button>
   </div>
   <div id="listBox" hidden>
@@ -672,8 +682,47 @@ function cleanNote(n) {
   const title = String(n?.title || '').trim().slice(0, 120), files = cleanFiles(n?.files), list = n?.kind === 'list';
   const items = list ? cleanItems(n.items) : [];
   const body = (list ? listText(items) : String(n?.body || '').replace(/\s+$/, '')).slice(0, 20000);
+  // o texto com estilo só vale se ainda disser o mesmo que o texto simples
+  const styled = !list && n?.html ? cleanHtml(n.html) : '';
+  const html = styled && isStyled(styled) && plainOf(parseHtml(styled)).replace(/\s+$/, '') === body ? styled : '';
   return title || body.trim() || files.length ? { id: String(n.id || newId()), title, body, updatedAt: Number(n.updatedAt) || Date.now(),
-    ...(list && { kind: 'list', items }), ...(files.length && { files }), ...(n.sent && { sent: String(n.sent).slice(0, 40) }) } : null;
+    ...(list && { kind: 'list', items }), ...(html && { html }), ...(files.length && { files }), ...(n.sent && { sent: String(n.sent).slice(0, 40) }) } : null;
+}
+// texto das notas com estilo: só estas marcas passam, sem nenhum atributo
+const TAGS = { B: 'b', STRONG: 'b', I: 'i', EM: 'i', U: 'u', S: 's', STRIKE: 's', H3: 'h3', UL: 'ul', OL: 'ol', LI: 'li', DIV: 'div', P: 'div', BR: 'br' };
+const parseHtml = html => new DOMParser().parseFromString(String(html), 'text/html').body;   // documento inerte: nada carrega nem executa
+function cleanHtml(html) {
+  const walk = (node, depth) => [...node.childNodes].map(c => {
+    if (c.nodeType === 3) return esc(c.nodeValue);
+    if (c.nodeType !== 1 || /^(SCRIPT|STYLE|TEMPLATE|IFRAME|OBJECT)$/.test(c.nodeName) || depth > 30) return '';
+    const tag = Object.hasOwn(TAGS, c.nodeName) ? TAGS[c.nodeName] : '', inner = walk(c, depth + 1);
+    return !tag ? inner : tag === 'br' ? '<br>' : `<${tag}>${inner}</${tag}>`;
+  }).join('');
+  const out = walk(parseHtml(String(html).slice(0, 80000)), 0);
+  return out.length > 60000 ? '' : out;
+}
+const isStyled = html => /<(b|i|u|s|h3|ul|ol)>/.test(html);
+// texto simples, linha a linha; "starts" guarda onde cada linha começa
+function plainOf(root, starts = []) {
+  let out = '';
+  const fresh = () => !out || out.endsWith('\n');
+  const walk = node => {
+    for (const c of node.childNodes) {
+      if (c.nodeType === 3) {
+        if (fresh()) starts[out.split('\n').length - 1] ||= c;
+        out += c.nodeValue.replace(/\u00a0/g, ' ');
+      } else if (c.nodeName === 'BR') {
+        if (c.nextSibling || c.parentNode === root) out += '\n';
+      } else if (/^(DIV|P|H3|UL|OL|LI)$/.test(c.nodeName)) {
+        if (!fresh()) out += '\n';
+        const at = out.length;
+        walk(c);
+        if (out.length === at || !out.endsWith('\n')) out += '\n';
+      } else walk(c);
+    }
+  };
+  walk(root);
+  return out.replace(/\n$/, '');
 }
 const INVEST = { acao: 'Ações', fii: 'Fundos imobiliários', fixa: 'Renda fixa', tesouro: 'Tesouro', fundo: 'Fundos', cripto: 'Cripto', outro: 'Outros' };
 function cleanInvest(x) {
@@ -1041,9 +1090,9 @@ function insights() {
     .reduce((t, e) => (t[e.category] = (t[e.category] || 0) + e.value, t), {});
   const now = byCat(monthKey()), before = byCat(prevKey), t = totals(), tips = [];
   Object.entries(now).filter(([c, v]) => before[c] && v >= before[c] * 1.3).sort((a, b) => b[1] - before[b[0]] - (a[1] - before[a[0]])).slice(0, 2)
-    .forEach(([c, v]) => tips.push(`${c}: +${Math.round((v / before[c] - 1) * 100)}% sobre o mês anterior.`));
+    .forEach(([c, v]) => tips.push(`${c}: +${percent((v / before[c] - 1) * 100)}% sobre o mês anterior.`));
   const top = Object.entries(now).sort((a, b) => b[1] - a[1])[0];
-  if (top && t.expense) tips.push(`Maior despesa: ${top[0]} (${Math.round(top[1] / t.expense * 100)}%).`);
+  if (top && t.expense) tips.push(`Maior despesa: ${top[0]} (${percent(top[1] / t.expense * 100)}%).`);
   if (t.expense > t.income && t.income) tips.push('Despesas acima dos ganhos no mês.');
   return tips.length ? `<h3 style="margin:14px 0 6px">Observações</h3>${tips.map(x => `<div class="mut">• ${esc(x)}</div>`).join('')}` : '';
 }
@@ -1166,6 +1215,7 @@ function transferFrom(id) {
 /* ---------- desenho ---------- */
 let adjustAcc = '';
 const signed = value => value.toFixed(2).replace('.', ',');
+const percent = n => signed(Number.isFinite(n) ? n : 0);
 function openAdjust(id = '') {
   adjustAcc = id;
   $('saldoTitle').textContent = id ? `Ajustar ${accName(id)}` : 'Ajustar saldo';
@@ -1918,7 +1968,7 @@ function budget() {
   const total = recent.reduce((n, e) => n + e.value, 0), top = Object.entries(by).sort((a, b) => b[1] - a[1])[0];
   return { balance, incoming, bills, goal, free, days, perDay: cents(Math.max(0, free) / days),
     spent: cents(loose.filter(e => e.date === now).reduce((n, e) => n + e.value, 0)),
-    pace: settings.ai && span >= 14 ? cents(total / span) : 0, span, top: top && { name: top[0], share: Math.round(top[1] / total * 100) } };
+    pace: settings.ai && span >= 14 ? cents(total / span) : 0, span, top: top && { name: top[0], share: percent(top[1] / total * 100) } };
 }
 function renderSpend() {
   $('spend').hidden = !entries.length || monthKey() !== today().slice(0, 7);
@@ -2078,7 +2128,7 @@ function pieSvg(grow = 1, rot = chart.rot, hint = 'Toque numa cor para detalhar'
   const label = chart.mode === 'compare' ? 'Movimentado' : TYPES[chart.mode];
   const center = `<g text-anchor="middle" pointer-events="none">
     <text x="160" y="152" fill="var(--mut)" font-size="11" letter-spacing=".5">${s ? 'DO TOTAL' : label.toUpperCase()}</text>
-    <text x="160" y="178" fill="var(--txt)" font-size="${s ? 30 : 19}" font-weight="700">${s ? Math.round(s.value / chart.total * 100) + '%' : money(chart.total)}</text></g>`;
+    <text x="160" y="178" fill="var(--txt)" font-size="${s ? 24 : 19}" font-weight="700">${s ? percent(s.value / chart.total * 100) + '%' : money(chart.total)}</text></g>`;
   let note = `<text x="160" y="34" text-anchor="middle" fill="var(--mut)" font-size="12">${hint}</text>`;
   if (s) {
     const name = s.name.length > 22 ? s.name.slice(0, 21) + '…' : s.name;
@@ -2122,7 +2172,7 @@ function showAnalysis() {
   chart.data = chartData();
   chart.total = chart.data.reduce((n, s) => n + s.value, 0);
   const t = totals();
-  const pct = (v, base) => base ? Math.round(v / base * 100) : 0;
+  const pct = (v, base) => percent(base ? v / base * 100 : 0);
   openInfo('Análise do mês',
     `<div class="modes">${[['expense', 'Despesas'], ['income', 'Ganhos'], ['compare', 'Comparar']].map(([k, l]) => `<button type="button" data-mode="${k}" class="${chart.mode === k ? 'on' : ''}">${l}</button>`).join('')}</div>` +
     (chart.total ? `<div id="pieBox">${pieSvg()}</div>` +
@@ -2698,7 +2748,7 @@ document.addEventListener('touchcancel', endPull);
 if (lightSystem.addEventListener) lightSystem.addEventListener('change', applyTheme);
 // teclado virtual: ajusta janelas e página à área que continua visível
 const screenArea = window.visualViewport;
-const typing = () => document.activeElement?.matches('input:not([type=checkbox]):not([type=file]), textarea');
+const typing = () => document.activeElement?.matches('input:not([type=checkbox]):not([type=file]), textarea, [contenteditable]');
 const showField = () => { if (typing()) document.activeElement.scrollIntoView({ block: 'center' }); };
 let areaHeight = 0, fullHeight = 0, areaWidth = 0, fieldTimer;
 function fitKeyboard() {
@@ -2883,6 +2933,99 @@ function updateLaunch() {
   if (list.length) $('launchBtn').textContent = `Lançar no financeiro: ${launchText(list)}`;
 }
 let noteForced = false, noteFiles = [], noteSent = '';
+// o corpo da nota se comporta como um campo: "value" é o texto simples
+Object.defineProperty($('noteBody'), 'value', {
+  get() { return plainOf(this); },
+  set(text) {
+    const lines = String(text).split('\n');
+    this.textContent = '';
+    if (lines.length < 2) this.textContent = lines[0];
+    else for (const line of lines) {
+      const div = document.createElement('div');
+      line ? div.textContent = line : div.append(document.createElement('br'));
+      this.append(div);
+    }
+  }
+});
+/* desfazer e refazer: fotos do título, do texto e da lista */
+let steps = [], step = 0, stepTimer = 0;
+const snapshot = () => {
+  const list = $('noteDlg').dataset.kind === 'list';
+  return JSON.stringify({ title: $('noteTitle').value, kind: $('noteDlg').dataset.kind, html: list ? '' : $('noteBody').innerHTML,
+    items: list ? [...$('noteItems').children].map(row => { const [ok, t, v] = row.querySelectorAll('input'); return [ok.checked, t.value, v.value]; }) : [] });
+};
+function stepButtons() {
+  $('undoBtn').disabled = step <= 0;
+  $('redoBtn').disabled = step >= steps.length - 1;
+}
+function record() {
+  clearTimeout(stepTimer); stepTimer = 0;
+  if (!$('noteDlg').open) return;
+  const now = snapshot();
+  if (now !== steps[step]) {
+    steps = steps.slice(0, step + 1).concat(now).slice(-100);
+    step = steps.length - 1;
+  }
+  stepButtons();
+}
+function travel(by) {
+  if (stepTimer) record();
+  if (!steps[step + by]) return;
+  step += by;
+  const state = JSON.parse(steps[step]);
+  noteForced = true;
+  $('noteTitle').value = state.title;
+  $('noteBody').innerHTML = cleanHtml(state.html);
+  $('noteItems').textContent = '';
+  for (const [ok, t, v] of state.items) {
+    const [, lt, lv] = addRow({ t: '', v: 0, ok }).querySelectorAll('input');
+    lt.value = t; lv.value = v;
+  }
+  showKind(state.kind);
+  updateLaunch();
+  sumList();
+  stepButtons();
+}
+function format(command) {
+  const body = $('noteBody');
+  if (!body.contains(getSelection().anchorNode)) {
+    body.focus();
+    getSelection().selectAllChildren(body);
+    getSelection().collapseToEnd();
+  }
+  record();
+  if (command === 'heading') document.execCommand('formatBlock', false, /h3/i.test(document.queryCommandValue('formatBlock')) ? 'div' : 'h3');
+  else document.execCommand(command);
+  updateLaunch();
+  record();
+}
+$('fmtBar').addEventListener('pointerdown', ev => ev.preventDefault());   // mantém a seleção
+$('fmtBar').addEventListener('click', ev => {
+  const b = ev.target.closest('button');
+  if (!b) return;
+  if (b.dataset.fmt) format(b.dataset.fmt);
+  else travel(b.id === 'undoBtn' ? -1 : 1);
+});
+$('noteDlg').addEventListener('input', () => { clearTimeout(stepTimer); stepTimer = setTimeout(record, 350); });
+$('noteDlg').addEventListener('click', ev => { if (!ev.target.closest('#fmtBar')) setTimeout(record, 0); });
+$('noteDlg').addEventListener('keydown', ev => {
+  if (ev.key === 'Enter') return void setTimeout(record, 0);
+  const key = ev.key.toLowerCase();
+  if (!(ev.ctrlKey || ev.metaKey) || (key !== 'z' && key !== 'y')) return;
+  ev.preventDefault();
+  travel(key === 'y' || ev.shiftKey ? 1 : -1);
+});
+$('noteDlg').addEventListener('beforeinput', ev => {
+  if (ev.inputType !== 'historyUndo' && ev.inputType !== 'historyRedo') return;
+  ev.preventDefault();
+  travel(ev.inputType === 'historyUndo' ? -1 : 1);
+});
+// colar e arrastar entram só como texto
+for (const type of ['paste', 'drop']) $('noteBody').addEventListener(type, ev => {
+  ev.preventDefault();
+  const text = (ev.clipboardData || ev.dataTransfer)?.getData('text/plain');
+  if (text) { record(); document.execCommand('insertText', false, text); record(); }
+});
 const LIST_TITLE = / (lista|compras?|comprar|mercado|supermercado|feira|checklist|check list|afazeres|tarefas|todo|to do|itens|orcamento|enxoval|material|materiais) /;
 // "Arroz 25,90" → descrição e valor separados
 function splitItem(text) {
@@ -2939,6 +3082,7 @@ function showKind(kind) {
   $('noteDlg').classList.toggle('quick', kind === 'text');
   $('textBox').hidden = kind !== 'text';
   $('listBox').hidden = kind !== 'list';
+  $('fmt').hidden = kind !== 'text';
   for (const b of document.querySelectorAll('[data-kind]')) { b.classList.toggle('on', b.dataset.kind === kind); b.setAttribute('aria-pressed', b.dataset.kind === kind); }
 }
 // troca o formato levando o conteúdo junto
@@ -2953,13 +3097,13 @@ function setKind(kind) {
   } else {
     $('noteBody').value = rows().filter(i => i.t || i.v).map(i => `${i.ok ? '✓ ' : ''}${i.t}${i.v ? ' ' + signed(i.v) : ''}`).join('\n');
     showKind(kind);
-    grow($('noteBody'));
     updateLaunch();
   }
 }
 // formato pelo contexto: o título indica lista, ou o texto já vem em tópicos
 function detectKind() {
-  if (noteForced) return;
+  // texto já estilizado não vira lista sozinho, para não perder o estilo
+  if (noteForced || $('noteBody').querySelector('b, strong, i, em, u, s, strike, h3, ul, ol')) return;
   const bullets = $('noteBody').value.split('\n').filter(l => /^\s*([-*•☐]|\[[ x]?\])\s/i.test(l)).length;
   const list = LIST_TITLE.test(norm($('noteTitle').value)) || bullets > 1;
   if (list) setKind('list');
@@ -2973,7 +3117,8 @@ function openNote(id = '') {
   noteSent = n?.sent || '';
   $('noteHead').textContent = n ? (n.kind ? 'Editar lista' : 'Editar nota') : 'Nova nota';
   $('noteTitle').value = n?.title || '';
-  $('noteBody').value = n?.kind ? '' : n?.body || '';
+  if (n?.html) $('noteBody').innerHTML = cleanHtml(n.html);
+  else $('noteBody').value = n?.kind ? '' : n?.body || '';
   $('noteItems').textContent = '';
   (n?.items || []).forEach(i => addRow(i));
   if (n?.kind && !n.items.length) addRow();
@@ -2984,14 +3129,15 @@ function openNote(id = '') {
   sumList();
   renderNoteFiles();
   $('noteDlg').showModal();
-  grow($('noteBody'));
   if (!n) $('noteTitle').focus();
+  steps = [snapshot()]; step = 0;
+  stepButtons();
 }
 // salva o que está na janela; nota esvaziada é excluída (com desfazer)
 function commitNote() {
   if (!noteId) return;
   const old = notes.find(n => n.id === noteId), kind = $('noteDlg').dataset.kind;
-  const next = cleanNote({ id: noteId, kind, title: $('noteTitle').value, body: $('noteBody').value, items: kind === 'list' ? rows() : [], files: noteFiles, sent: noteSent, updatedAt: Date.now() });
+  const next = cleanNote({ id: noteId, kind, title: $('noteTitle').value, body: $('noteBody').value, html: kind === 'list' ? '' : $('noteBody').innerHTML, items: kind === 'list' ? rows() : [], files: noteFiles, sent: noteSent, updatedAt: Date.now() });
   if (!next) return old && deleteNote(noteId);
   if (old && JSON.stringify({ ...old, updatedAt: 0 }) === JSON.stringify({ ...next, updatedAt: 0 })) return;
   notes = notes.filter(n => n.id !== noteId).concat(next);
@@ -3149,7 +3295,16 @@ function markLaunched(sent) {
   const n = launching && notes.find(x => x.id === launching.id);
   if (n) {
     const left = launching.list.filter(l => sent.includes(l));
-    n.body = n.body.split('\n').map(line => { const i = left.indexOf(line.trim()); if (i < 0) return line; left.splice(i, 1); return `✓ ${line}`; }).join('\n');
+    const root = n.html && parseHtml(n.html), starts = [];
+    if (root) plainOf(root, starts);
+    n.body = n.body.split('\n').map((line, at) => {
+      const i = left.indexOf(line.trim());
+      if (i < 0) return line;
+      left.splice(i, 1);
+      if (starts[at]) starts[at].nodeValue = `✓ ${starts[at].nodeValue}`;
+      return `✓ ${line}`;
+    }).join('\n');
+    if (root) n.html = root.innerHTML;
     n.updatedAt = Date.now();
   }
   launching = null;

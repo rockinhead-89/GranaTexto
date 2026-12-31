@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-p/xWTzAYP9FHvFNwRwqF/MX5muLzlRR5GfyGjjcQlVs='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-q/kbx2OPuOffAoL9aF4PAMPlSj+aZkQ7fLp3kQoIomA='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>GranaTexto</title>
@@ -38,7 +38,7 @@ details{position:relative}summary{list-style:none}summary::-webkit-details-marke
 .saldo{position:relative;display:grid;grid-template-rows:100%;min-width:0}#adjustBtn{position:absolute;top:2px;right:2px;padding:10px;border:0;background:none;color:var(--mut);line-height:0}#adjustBtn .ic{width:16px;height:16px}
 .slides{display:flex;gap:8px;min-width:0;min-height:0;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:12px}.slides::-webkit-scrollbar{display:none}.slides>button{flex:0 0 100%;scroll-snap-align:start}
 .dots{position:absolute;left:0;right:0;bottom:1px;display:flex;justify-content:center;pointer-events:none}.dots button{pointer-events:auto;width:16px;height:12px;padding:0;border:0;background:none}.dots button::before{content:"";display:block;width:5px;height:5px;margin:auto;border-radius:9px;background:var(--mut);opacity:.4}.dots .on::before{opacity:1;background:var(--in)}
-.accs button{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.accs button.lifted{transform:scale(1.04);border:1.5px solid var(--in);box-shadow:0 6px 18px #0007;position:relative;z-index:1;cursor:grabbing}
+.accs button{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:scale .15s,box-shadow .15s}.accs button.lifted{scale:1.06;opacity:.95;border:1.5px solid var(--in);box-shadow:0 10px 24px #0008;position:relative;z-index:2;pointer-events:none}
 .accs button.held{border:1.5px dashed var(--inv);background:color-mix(in srgb,var(--inv) 10%,var(--card))}
 .item{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;margin-top:8px}
 .item button{padding:4px 9px}.val{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -304,9 +304,9 @@ dialog,#infoDlg.max{width:clamp(400px,33.333vw,560px);max-height:calc(100dvh - 2
 #invDlg label.mut{display:grid;gap:3px;margin-top:8px;min-width:0}#invDlg label.li{display:flex}#invDlg input:not([type=checkbox]),#invDlg select{width:100%}#invDlg .opts2{align-items:end}
 /* aviso de vencimento e calendário */
 #strip{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}#strip:has(>[hidden]+[hidden]){display:none}#strip>button{flex:1 1 280px;min-width:0}
-#spend{display:flex;align-items:center;gap:10px;text-align:left}#spend .grow{display:grid}#spend b{color:var(--in)}#spend.short b{color:var(--out)}#spend .ic{width:20px;height:20px;flex:none;color:var(--mut)}
+#strip>#spend{display:flex;align-items:center;gap:10px;text-align:left;border:0;background:none;box-shadow:none;padding:4px 4px}#spend .more{display:flex;align-items:center;gap:2px;flex:none;font-size:12px;color:var(--mut);text-decoration:underline;text-underline-offset:3px}#spend .grow{display:grid}#spend b{color:var(--in)}#spend.short b{color:var(--out)}#spend .ic{width:14px;height:14px;flex:none}
 #due{display:flex;align-items:center;gap:10px;text-align:left;border-color:var(--warn);color:var(--warn)}#due .ic{width:20px;height:20px;flex:none}#due .grow{display:grid;color:var(--txt)}#due.late{border-color:var(--out);color:var(--out)}
-#calBtn{display:grid;place-items:center}
+#calBtn,#themeBtn{display:grid;place-items:center}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin-top:8px}.cal>span{text-align:center}
 .cal button{display:flex;flex-direction:column;align-items:stretch;gap:1px;min-height:54px;min-width:0;padding:3px 2px;border-radius:8px;overflow:hidden;text-align:center}
 .cal button.today b{color:var(--in)}.cal button.on{border:2px solid var(--in)}
@@ -320,7 +320,6 @@ dialog,#infoDlg.max{width:clamp(400px,33.333vw,560px);max-height:calc(100dvh - 2
 /* tema: o ícone gira e troca entre sol e lua */
 .themeic .sun,.themeic .moon{transform-origin:12px 12px;transition:transform .5s,opacity .5s}
 .themeic .sun{opacity:0;transform:rotate(-90deg) scale(.4)}:root.light .themeic .sun{opacity:1;transform:none}:root.light .themeic .moon{opacity:0;transform:rotate(90deg) scale(.4)}
-.when-light,:root.light .when-dark{display:none}:root.light .when-light{display:inline}
 /* tela de acesso */
 html.locked body>*:not(#lock){display:none!important}
 #lock{position:fixed;inset:0;display:grid;place-content:center;gap:12px;width:min(320px,calc(100% - 32px));margin:auto;text-align:center}
@@ -339,7 +338,7 @@ html.locked body>*:not(#lock){display:none!important}
 <main>
   <header>
     <h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect class="lg" width="32" height="32" rx="10" fill="#34d399"/><path d="M22 10.5C17 6 8.500 8.500 8.500 16S17 26 23 21.500V17h-7" fill="none" stroke="#052e1b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle class="dot" cx="25" cy="7" r="4" fill="#052e1b"/></svg><span class="g">Grana</span><span class="t">Texto</span></h1>
-    <span class="head-btns"><button type="button" id="calBtn" aria-label="Calendário" title="Calendário"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01"/></svg></button>
+    <span class="head-btns"><button type="button" id="themeBtn" data-toggle-theme aria-label="Alternar tema claro e escuro" title="Alternar tema"><svg class="ic themeic" viewBox="0 0 24 24" aria-hidden="true"><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.900l1.4 1.400M17.700 17.700l1.400 1.400M19.100 4.900l-1.400 1.400M6.300 17.700l-1.400 1.400"/></g><path class="moon" d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/></svg></button><button type="button" id="calBtn" aria-label="Calendário" title="Calendário"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01"/></svg></button>
     <details id="menu"><summary aria-label="Menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h11M4 18h16"/></svg></summary>
       <div class="pop" id="menuPop"></div>
     </details></span>
@@ -1859,7 +1858,7 @@ function renderSpend() {
   if ($('spend').hidden) return;
   const b = budget();
   $('spend').classList.toggle('short', b.free <= 0);
-  $('spend').innerHTML = `<span class="grow"><span class="mut cut">Posso gastar por dia</span><b class="cut">${money(b.perDay)}</b></span><span class="grow"><span class="mut cut">Até o fim do mês</span><b class="cut">${money(b.free)}</b></span>${ui('right')}`;
+  $('spend').innerHTML = `<span class="grow"><span class="mut cut">Posso gastar por dia</span><b class="cut">${money(b.perDay)}</b></span><span class="grow"><span class="mut cut">Até o fim do mês</span><b class="cut">${money(b.free)}</b></span><span class="more">Detalhes ${ui('right')}</span>`;
 }
 function showSpend() {
   const b = budget(), rest = Math.round((b.free - b.pace * b.days) * 100) / 100;
@@ -1925,7 +1924,6 @@ const PAGES = [
   ['cats', 'Categorias e ícones', 'Criar categorias e trocar ícones', '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2" class="f"/><rect x="4" y="13" width="7" height="7" rx="2" class="f"/><rect x="13" y="13" width="7" height="7" rx="2"/>'],
   ['data', 'Dados e backup', 'Backup, exportação, itens excluídos', '<path d="M12 3v12M7 11l5 5 5-5M4 20h16"/>']
 ];
-const themeButton = cls => `<button type="button" data-toggle-theme class="${cls}">${svg('<g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.900l1.4 1.400M17.700 17.700l1.400 1.400M19.100 4.900l-1.400 1.400M6.300 17.700l-1.400 1.400"/></g><path class="moon" d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/>').replace('class="ic"', 'class="ic themeic"')}<span class="grow"><span class="when-dark">Tema escuro</span><span class="when-light">Tema claro</span></span></button>`;
 const pageLink = ([key, title, text, icon]) => `<button type="button" data-page="${key}" class="li">${svg(icon)}<span class="grow">${title}<span class="mut">${text}</span></span>${ui('right')}</button>`;
 const backLink = (page, label) => `<button type="button" class="back" data-page="${page}">${ui('left')} ${label}</button>`;
 function showBackup() {
@@ -1969,7 +1967,7 @@ function showSettings(page = settingsPage) {
      ${action('clearBtn', ui('trash'), '<span class="out">Limpar tudo</span>', 'Apaga os dados deste navegador.')}`
   }[page];
   const found = PAGES.find(p => p[0] === page);
-  openInfo(found ? found[1] : 'Configurações', found ? backLink('', 'Configurações') + body() : PAGES.map(p => p[0] === 'profile' && settings.name ? pageLink([p[0], esc(settings.name), 'Perfil', p[3]]) : pageLink(p)).join('') + themeButton('li'), 'settings');
+  openInfo(found ? found[1] : 'Configurações', found ? backLink('', 'Configurações') + body() : PAGES.map(p => p[0] === 'profile' && settings.name ? pageLink([p[0], esc(settings.name), 'Perfil', p[3]]) : pageLink(p)).join(''), 'settings');
 }
 /* ---------- gráfico (SVG puro) ---------- */
 const TINTS = ['#fb7185','#fbbf24','#a78bfa','#38bdf8','#2dd4bf','#f472b6','#a3e635','#fb923c','#818cf8','#94a3b8'];
@@ -2244,13 +2242,35 @@ function unpay(id) {
 let drag = null, swallow = 0, held = false, press = null, sort = null;
 // enquanto um card de conta está sendo movido, a tela não rola
 document.addEventListener('touchmove', ev => { if (sort) ev.preventDefault(); }, { passive: false });
+// o card erguido segue o dedo; os outros deslizam até o novo lugar
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+let grab = null;
+const glide = (el, from) => {
+  const to = el.getBoundingClientRect(), x = from.left - to.left, y = from.top - to.top;
+  if ((x || y) && !calm.matches) el.animate([{ translate: `${x}px ${y}px` }, { translate: '0px 0px' }], { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)' });
+};
+function liftCard(el, x, y) {
+  const r = el.getBoundingClientRect();
+  sort = el; grab = { x: x - r.left, y: y - r.top };
+  el.classList.add('lifted');
+}
+function follow(x, y) {
+  sort.style.translate = '';
+  const r = sort.getBoundingClientRect();
+  sort.style.translate = `${x - grab.x - r.left}px ${y - grab.y - r.top}px`;
+}
 document.addEventListener('pointermove', ev => {
   if (!sort) return;
   const over = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.accs button[data-acc]');
-  if (!over || over === sort) return;
-  const before = sort.compareDocumentPosition(over) & Node.DOCUMENT_POSITION_PRECEDING;
-  over[before ? 'before' : 'after'](sort);
-  sort.scrollIntoView({ block: 'nearest' });
+  if (over && over !== sort && !over.getAnimations().length) {
+    const others = [...sort.parentElement.children].filter(c => c !== sort), was = others.map(c => c.getBoundingClientRect());
+    const before = sort.compareDocumentPosition(over) & Node.DOCUMENT_POSITION_PRECEDING;
+    sort.style.translate = '';
+    over[before ? 'before' : 'after'](sort);
+    others.forEach((c, i) => glide(c, was[i]));
+    sort.scrollIntoView({ block: 'nearest' });
+  }
+  follow(ev.clientX, ev.clientY);
 });
 // troca só os lugares das contas visíveis; lançamentos sem conta gravada ficam presos à principal atual
 function reorderAccounts(ids) {
@@ -2279,7 +2299,7 @@ document.addEventListener('pointerdown', ev => {
     if (!target.isConnected) return;
     held = true;
     navigator.vibrate?.(15);
-    if (target.dataset.acc) { sort = target; return target.classList.add('lifted'); }
+    if (target.dataset.acc) return liftCard(target, ev.clientX, ev.clientY);
     if (target.dataset.card) return monthKey() === today().slice(0, 7) && openAdjust();
     if (target.parentElement.classList.contains('open')) return;
     if (target.dataset.note) return openNote(target.dataset.note);
@@ -2308,9 +2328,14 @@ document.addEventListener('pointermove', ev => {
 function endDrag(ev) {
   endPress();
   if (sort) {
+    const id = sort.dataset.acc, from = sort.getBoundingClientRect();
     if (ev.type === 'pointerup') reorderAccounts([...sort.parentElement.querySelectorAll('[data-acc]')].map(b => b.dataset.acc));
     sort = null;
-    return render();
+    render();
+    // o card assenta no lugar em vez de saltar
+    const card = [...document.querySelectorAll('.accs button[data-acc]')].find(b => b.dataset.acc === id);
+    if (card) glide(card, from);
+    return;
   }
   if (!drag) return;
   const { item, row, pos, on, open, w } = drag;
@@ -3092,7 +3117,7 @@ if (WIDE.addEventListener) WIDE.addEventListener('change', renderList);
 
 $('accGrid').innerHTML = EMOJIS.map(e => `<button type="button" data-face="${e}">${ico(e)}</button>`).join('');
 $('emojiGrid').innerHTML = EMOJIS.map(e => `<button type="button" data-emoji="${e}">${ico(e)}</button>`).join('');
-$('menuPop').innerHTML = PAGES.map(([k, title, , icon]) => `<button type="button" data-page="${k}">${svg(icon)} ${title}</button>`).join('') + themeButton('');
+$('menuPop').innerHTML = PAGES.map(([k, title, , icon]) => `<button type="button" data-page="${k}">${svg(icon)} ${title}</button>`).join('');
 /* ---------- acesso no site publicado ---------- */
 // senha mestra: aparelho do dono, sem prazo. Código de teste: 6 h por aparelho; depois bloqueia e apaga os dados do app
 const PUBLIC = /\.github\.io$/.test(location.hostname), TRIAL_MS = 6 * 36e5;

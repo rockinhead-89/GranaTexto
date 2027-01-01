@@ -318,6 +318,17 @@ dialog,#infoDlg.max{width:clamp(400px,33.333vw,560px);max-height:calc(100dvh - 2
 #infoDlg.fit:not(.full) .pie{height:auto;max-width:300px;margin:0 auto}
 }
 #entryDlg.full,#noteDlg.full,#infoDlg.full{width:calc(100% - 16px);max-width:none;height:calc(100vh - 16px);height:calc(100dvh - 16px);max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);margin:auto}
+/* lançamento: em pé, uma coluna; deitado, os detalhes aparecem ao lado da digitação */
+.entry-col{display:contents}.entry-col>*{margin-top:12px}
+@media (orientation:landscape) and (min-width:560px){
+#entryDlg:not(.full){width:min(880px,calc(100% - 24px))}
+#entryDlg[open]{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-content:start;column-gap:18px}
+#entryDlg>.row,#entryDlg>.actions{grid-column:1/-1}
+#entryDlg .entry-col{display:block;min-width:0}
+#entryDlg .entry-main{position:sticky;top:0;align-self:start}
+#entryDlg .entry-side{display:flex;flex-direction:column}
+#entryDlg #preview{order:-1}#entryDlg #preview:empty{display:none}
+}
 #profileName{display:block;width:100%;margin-top:4px}
 #who{margin-bottom:8px}#who button{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .people{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.person{min-width:0;border:1px solid var(--line);border-radius:14px;padding:10px}.person b{display:block}.person .dl{grid-template-columns:minmax(0,1fr);margin:4px 0 0;gap:0;font-size:12px}.person dd{text-align:left;margin-bottom:5px;font-weight:700;font-size:14px}
@@ -409,10 +420,13 @@ html.locked body>*:not(#lock){display:none!important}
 
 <dialog id="entryDlg">
   <div class="row"><h3 id="entryTitle"></h3><button type="button" data-close aria-label="Fechar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="entry-col entry-main">
   <textarea id="text" rows="1" maxlength="5000" autocapitalize="sentences" placeholder="Ex: Almoço 01/01 25,00"></textarea>
   <div class="mut" id="hint">Digite um item ou vários itens separados por ;</div>
   <div id="seriesInfo" class="mut" hidden></div>
   <button type="button" id="unpayBtn" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/></svg> Marcar como não efetivado</button>
+  </div>
+  <div class="entry-col entry-side">
   <div class="modes" role="group" aria-label="Tipo"><button type="button" data-type="income">Ganho</button><button type="button" data-type="expense">Despesa</button><button type="button" data-type="investment">Investimento</button><button type="button" data-type="transfer">Transferir</button></div>
   <div id="accRow" class="opts2"><label class="mut"><span id="accLabel">Conta</span><select id="acc"></select></label><label class="mut" id="toBox">Para<select id="accTo"></select></label></div>
   <div id="repeatBox">
@@ -439,6 +453,7 @@ html.locked body>*:not(#lock){display:none!important}
       <button type="button" class="addfile" data-addfile="entry">Anexar arquivo</button>
     </div>
   </details>
+  </div>
   <div class="actions"><button type="button" id="saveBtn" class="primary"></button></div>
 </dialog>
 

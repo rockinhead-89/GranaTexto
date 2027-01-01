@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-zkCeW1BK1P02/7VLokH+VcmnYgZMZPwcldXOrGn8lkk='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-9MjDt61ZZmKuPw3TN2CXeS/KmNHk4LzMxP0xLtd6sL4='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>GranaTexto</title>
@@ -118,6 +118,21 @@ body:has(#infoDlg.overbar[open]) #bar .tabs button{color:var(--mut)}body:has(#in
 #bar #fab .ic{width:28px;height:28px;stroke-width:2.600;padding:0;border-radius:0}
 .notes #bar #fab,.noted .primary{background:var(--note);border-color:var(--note);color:var(--on-note)}
 .typing #bar,.kb #bar{display:none}
+/* campo rápido da tela inicial e busca recolhida */
+.lupa{display:grid;place-items:center;flex:none;min-width:40px;padding:7px 9px}
+@media(max-width:419px){#histHead{gap:6px}#histHead select{padding:7px 2px}#histHead .lupa{min-width:36px;padding:7px}}
+#viewBox{margin-left:auto}
+.quick{margin-top:8px}.qrow{display:flex;gap:8px}.qrow input{flex:1;min-width:0}.qrow button{flex:none;display:grid;place-items:center;width:44px;padding:0}
+.notes .quick .primary{background:var(--note);border-color:var(--note);color:var(--on-note)}
+.qprev{display:grid;gap:2px;font-size:12px;color:var(--mut);padding:0 4px 6px;max-height:30vh;overflow:auto}.qprev b{color:var(--fg,inherit)}
+/* em pé: o campo flutua acima da barra, ao alcance do polegar */
+@media (max-width:699.98px) and (orientation:portrait), (max-width:559.98px){
+.quick{position:fixed;left:50%;transform:translateX(-50%);width:min(440px,calc(100% - 20px));margin:0;z-index:3;bottom:calc(82px + env(safe-area-inset-bottom,0px));padding:6px;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 10px 30px #0004}
+.kb .quick{bottom:calc(var(--kbh,0px) + 8px)}
+body:has(#infoDlg[open]) .quick{display:none}
+main{padding-bottom:calc(160px + env(safe-area-inset-bottom,0px))}
+body>#toast{bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+}
 /* notas */
 .notes :focus-visible,.noted :focus-visible{outline-color:var(--note)}
 #notes h2{color:var(--note)}.searchrow{display:flex;gap:8px;margin:8px 0}#noteSearch{flex:1;min-width:0}
@@ -385,6 +400,7 @@ html.locked body>*:not(#lock){display:none!important}
   <section id="history">
   <div class="row" id="histHead">
     <h2>Histórico</h2>
+    <button type="button" id="searchBtn" class="lupa" aria-label="Buscar no histórico" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg></button>
     <select id="filter" aria-label="Filtro">
       <option value="all">Todos</option><option value="income">Ganhos</option><option value="expense">Despesas</option>
       <option value="investment">Investimentos</option><option value="transfer">Transferências</option><option value="future">Pendentes</option>
@@ -393,7 +409,8 @@ html.locked body>*:not(#lock){display:none!important}
       <option value="new">Recentes</option><option value="old">Antigos</option><option value="az">Nome A–Z</option><option value="za">Nome Z–A</option>
     </select>
   </div>
-  <input id="search" type="search" placeholder="Buscar descrição ou categoria" style="width:100%;margin-top:8px">
+  <input id="search" type="search" placeholder="Buscar descrição ou categoria" style="width:100%;margin-top:8px" hidden>
+  <form class="quick" id="quick" autocomplete="off"><div class="qprev" id="quickPrev" aria-live="polite" hidden></div><div class="qrow"><input id="quickText" type="text" maxlength="500" autocapitalize="sentences" enterkeyhint="done" placeholder="Ex: Mercado 45,90" aria-label="Adicionar lançamento"><button type="submit" class="primary" aria-label="Adicionar lançamento"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div></form>
   <div id="list"></div>
   <button type="button" id="moreBtn" hidden></button>
   </section>
@@ -402,9 +419,11 @@ html.locked body>*:not(#lock){display:none!important}
   <div id="notes" hidden>
     <div class="row"><h2>Notas</h2><span class="mut" id="noteCount"></span></div>
     <div class="searchrow">
-      <input id="noteSearch" type="search" placeholder="Buscar nas notas" aria-label="Buscar nas notas">
+      <button type="button" id="noteSearchBtn" class="lupa" aria-label="Buscar nas notas" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg></button>
+      <input id="noteSearch" type="search" placeholder="Buscar nas notas" aria-label="Buscar nas notas" hidden>
       <details id="viewBox"><summary id="viewSel"></summary><div class="pop" id="noteViews" role="group" aria-label="Visualização das notas"><button type="button" data-layout="list"><svg class="prev" viewBox="0 0 40 30" aria-hidden="true"><rect x="1" y="1" width="38" height="8" rx="2"/><rect x="1" y="11" width="38" height="8" rx="2"/><rect x="1" y="21" width="38" height="8" rx="2"/></svg><span>Lista</span></button><button type="button" data-layout="tiles"><svg class="prev" viewBox="0 0 40 30" aria-hidden="true"><rect x="1" y="1" width="18" height="8" rx="2"/><rect x="21" y="1" width="18" height="8" rx="2"/><rect x="1" y="11" width="18" height="8" rx="2"/><rect x="21" y="11" width="18" height="8" rx="2"/><rect x="1" y="21" width="18" height="8" rx="2"/><rect x="21" y="21" width="18" height="8" rx="2"/></svg><span>Blocos</span></button><button type="button" data-layout="min"><svg class="prev" viewBox="0 0 40 30" aria-hidden="true"><rect x="1" y="3" width="27" height="3" rx="2"/><rect x="32" y="3" width="7" height="3" rx="2"/><rect x="1" y="10" width="27" height="3" rx="2"/><rect x="32" y="10" width="7" height="3" rx="2"/><rect x="1" y="17" width="27" height="3" rx="2"/><rect x="32" y="17" width="7" height="3" rx="2"/><rect x="1" y="24" width="27" height="3" rx="2"/><rect x="32" y="24" width="7" height="3" rx="2"/></svg><span>Minimalista</span></button></div></details>
     </div>
+    <form class="quick" id="quickNote" autocomplete="off"><div class="qrow"><input id="quickNoteText" type="text" maxlength="500" autocapitalize="sentences" enterkeyhint="done" placeholder="Escreva uma nota…" aria-label="Adicionar nota"><button type="submit" class="primary" aria-label="Adicionar nota"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div></form>
     <div id="noteList"></div>
   </div>
 </main>
@@ -2890,6 +2909,72 @@ document.addEventListener('click', ev => {
   if (dlg.id === 'entryDlg' && !form.id) draft = $('text').value;   // o que foi digitado não se perde
   dlg.close();
 });
+
+/* ---------- campo rápido e busca recolhida ---------- */
+const blankForm = () => ({ id: null, category: '', icon: '', type: '', mode: 'one', over: {}, acc: '', to: '', files: [], memo: '', noteId: '' });
+// interpreta o texto do campo rápido sem mexer no rascunho da janela
+function quickParse(text) {
+  form = blankForm();
+  $('text').value = text;
+  return parseForm();
+}
+function quickPreview() {
+  const text = $('quickText').value.trim(), box = $('quickPrev');
+  box.hidden = !text;
+  if (!text) return;
+  const { items, ignored } = quickParse(text);
+  const name = id => accounts.find(a => a.id === id)?.name || '';
+  box.innerHTML = items.map(i => `<div><b>${esc(i.description)} · ${money(i.value)}</b> · ${esc(i.category)} · ${esc(name(i.acc))}${i.transfer ? ` → ${esc(name(i.to))}` : ''}${i.date !== today() ? ` · ${brDate(i.date)}` : ''}${repText(i)}</div>`).join('')
+    + (ignored || !items.length ? '<div>Falta o valor ou a data é inválida: Enter abre os detalhes.</div>' : '');
+}
+async function quickAdd(ev) {
+  ev.preventDefault();
+  const text = $('quickText').value.trim();
+  if (!text) return;
+  const { items, ignored } = quickParse(text);
+  const done = () => { $('quickText').value = ''; $('quickPrev').hidden = true; };
+  // em caso de dúvida, nada é salvo sem conferir
+  if (!items.length || ignored) { draft = text; done(); $('quickText').blur(); return openForm(); }
+  const before = new Set(entries.map(e => e.id)), kept = draft, simple = !items.some(i => i.rep);
+  await submit();
+  draft = kept;
+  const made = new Set(entries.filter(e => !before.has(e.id)).map(e => e.id));
+  if (!made.size) return;
+  done();
+  if (simple) toast(plural(made.size, 'lançamento adicionado', 'lançamentos adicionados') + '.', () => { entries = entries.filter(e => !made.has(e.id)); save(); render(); });
+}
+function quickNote(ev) {
+  ev.preventDefault();
+  const text = $('quickNoteText').value.trim();
+  if (!text) return;
+  $('quickNoteText').value = '';
+  // título de lista abre o editor já no formato de lista
+  if (LIST_TITLE.test(norm(text))) {
+    $('quickNoteText').blur();
+    openNote();
+    $('noteTitle').value = text;
+    return detectKind();
+  }
+  // texto com valor fica no corpo, para poder virar lançamento
+  const inBody = text.length > 80 || moneyLines(text).length;
+  const note = cleanNote({ id: newId(), title: inBody ? '' : text, body: inBody ? text : '', updatedAt: Date.now() });
+  notes.push(note);
+  save(); renderNotes(); autoFile();
+  toast('Nota adicionada.', () => { notes = notes.filter(n => n.id !== note.id); save(); renderNotes(); });
+}
+function toggleSearch(id, redraw, open = $(id).hidden) {
+  $(id).hidden = !open;
+  $(id + 'Btn').setAttribute('aria-expanded', open);
+  if (open) return $(id).focus();
+  if ($(id).value) { $(id).value = ''; redraw(); }
+}
+$('quick').addEventListener('submit', quickAdd);
+$('quickText').addEventListener('input', quickPreview);
+$('quickNote').addEventListener('submit', quickNote);
+for (const [id, redraw] of [['search', () => restartList()], ['noteSearch', () => renderNotes()]]) {
+  $(id + 'Btn').addEventListener('click', () => toggleSearch(id, redraw));
+  $(id).addEventListener('keydown', ev => { if (ev.key === 'Escape') { ev.preventDefault(); toggleSearch(id, redraw, false); } });
+}
 
 /* ---------- notas ---------- */
 let noteId = '', space = 'money', launching = null;

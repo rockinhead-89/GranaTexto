@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-9MjDt61ZZmKuPw3TN2CXeS/KmNHk4LzMxP0xLtd6sL4='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-NXb1g6Fh2z9GZ92oFVmojtkJfMDEkPOGY7cf4aMoWCk='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>GranaTexto</title>
@@ -410,7 +410,7 @@ html.locked body>*:not(#lock){display:none!important}
     </select>
   </div>
   <input id="search" type="search" placeholder="Buscar descrição ou categoria" style="width:100%;margin-top:8px" hidden>
-  <form class="quick" id="quick" autocomplete="off"><div class="qprev" id="quickPrev" aria-live="polite" hidden></div><div class="qrow"><input id="quickText" type="text" maxlength="500" autocapitalize="sentences" enterkeyhint="done" placeholder="Ex: Mercado 45,90" aria-label="Adicionar lançamento"><button type="submit" class="primary" aria-label="Adicionar lançamento"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div></form>
+  <div class="quick" id="quick"><div class="qprev" id="quickPrev" aria-live="polite" hidden></div><div class="qrow"><input id="quickText" type="text" autocomplete="off" maxlength="500" autocapitalize="sentences" enterkeyhint="done" placeholder="Ex: Mercado 45,90" aria-label="Adicionar lançamento"><button type="button" class="primary" aria-label="Adicionar lançamento"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div></div>
   <div id="list"></div>
   <button type="button" id="moreBtn" hidden></button>
   </section>
@@ -423,7 +423,7 @@ html.locked body>*:not(#lock){display:none!important}
       <input id="noteSearch" type="search" placeholder="Buscar nas notas" aria-label="Buscar nas notas" hidden>
       <details id="viewBox"><summary id="viewSel"></summary><div class="pop" id="noteViews" role="group" aria-label="Visualização das notas"><button type="button" data-layout="list"><svg class="prev" viewBox="0 0 40 30" aria-hidden="true"><rect x="1" y="1" width="38" height="8" rx="2"/><rect x="1" y="11" width="38" height="8" rx="2"/><rect x="1" y="21" width="38" height="8" rx="2"/></svg><span>Lista</span></button><button type="button" data-layout="tiles"><svg class="prev" viewBox="0 0 40 30" aria-hidden="true"><rect x="1" y="1" width="18" height="8" rx="2"/><rect x="21" y="1" width="18" height="8" rx="2"/><rect x="1" y="11" width="18" height="8" rx="2"/><rect x="21" y="11" width="18" height="8" rx="2"/><rect x="1" y="21" width="18" height="8" rx="2"/><rect x="21" y="21" width="18" height="8" rx="2"/></svg><span>Blocos</span></button><button type="button" data-layout="min"><svg class="prev" viewBox="0 0 40 30" aria-hidden="true"><rect x="1" y="3" width="27" height="3" rx="2"/><rect x="32" y="3" width="7" height="3" rx="2"/><rect x="1" y="10" width="27" height="3" rx="2"/><rect x="32" y="10" width="7" height="3" rx="2"/><rect x="1" y="17" width="27" height="3" rx="2"/><rect x="32" y="17" width="7" height="3" rx="2"/><rect x="1" y="24" width="27" height="3" rx="2"/><rect x="32" y="24" width="7" height="3" rx="2"/></svg><span>Minimalista</span></button></div></details>
     </div>
-    <form class="quick" id="quickNote" autocomplete="off"><div class="qrow"><input id="quickNoteText" type="text" maxlength="500" autocapitalize="sentences" enterkeyhint="done" placeholder="Escreva uma nota…" aria-label="Adicionar nota"><button type="submit" class="primary" aria-label="Adicionar nota"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div></form>
+    <div class="quick" id="quickNote"><div class="qrow"><input id="quickNoteText" type="text" autocomplete="off" maxlength="500" autocapitalize="sentences" enterkeyhint="done" placeholder="Escreva uma nota…" aria-label="Adicionar nota"><button type="button" class="primary" aria-label="Adicionar nota"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div></div>
     <div id="noteList"></div>
   </div>
 </main>
@@ -2927,8 +2927,7 @@ function quickPreview() {
   box.innerHTML = items.map(i => `<div><b>${esc(i.description)} · ${money(i.value)}</b> · ${esc(i.category)} · ${esc(name(i.acc))}${i.transfer ? ` → ${esc(name(i.to))}` : ''}${i.date !== today() ? ` · ${brDate(i.date)}` : ''}${repText(i)}</div>`).join('')
     + (ignored || !items.length ? '<div>Falta o valor ou a data é inválida: Enter abre os detalhes.</div>' : '');
 }
-async function quickAdd(ev) {
-  ev.preventDefault();
+async function quickAdd() {
   const text = $('quickText').value.trim();
   if (!text) return;
   const { items, ignored } = quickParse(text);
@@ -2943,8 +2942,7 @@ async function quickAdd(ev) {
   done();
   if (simple) toast(plural(made.size, 'lançamento adicionado', 'lançamentos adicionados') + '.', () => { entries = entries.filter(e => !made.has(e.id)); save(); render(); });
 }
-function quickNote(ev) {
-  ev.preventDefault();
+function quickNote() {
   const text = $('quickNoteText').value.trim();
   if (!text) return;
   $('quickNoteText').value = '';
@@ -2968,9 +2966,11 @@ function toggleSearch(id, redraw, open = $(id).hidden) {
   if (open) return $(id).focus();
   if ($(id).value) { $(id).value = ''; redraw(); }
 }
-$('quick').addEventListener('submit', quickAdd);
 $('quickText').addEventListener('input', quickPreview);
-$('quickNote').addEventListener('submit', quickNote);
+for (const [id, add] of [['quick', quickAdd], ['quickNote', quickNote]]) {
+  $(id + 'Text').addEventListener('keydown', ev => { if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); add(); } });
+  $(id).querySelector('button').addEventListener('click', add);
+}
 for (const [id, redraw] of [['search', () => restartList()], ['noteSearch', () => renderNotes()]]) {
   $(id + 'Btn').addEventListener('click', () => toggleSearch(id, redraw));
   $(id).addEventListener('keydown', ev => { if (ev.key === 'Escape') { ev.preventDefault(); toggleSearch(id, redraw, false); } });

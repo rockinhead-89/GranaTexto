@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-3prBTYZOwB4jgpP92GvB4TkpIRpOvTouyphiN1Byvho='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-0/LRqKWE+QfmGLlsLyf7z36E4Lry3WZ+bv4NeBMThm0='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>GranaTexto</title>
@@ -111,31 +111,32 @@ button,summary,select{touch-action:manipulation}
 #bar button .ic{width:44px;height:26px;padding:2px 0;transition:color .2s,scale .2s}
 #bar button.on{color:var(--in);font-weight:700}#bar button.on .ic{scale:1.15;stroke-width:2.300}.notes #bar button.on{color:var(--note)}
 body:has(#infoDlg.overbar[open]) #bar .tabs button{color:var(--mut)}body:has(#infoDlg.overbar[open]) #bar .tabs #navChart{color:var(--in)}body:has(#infoDlg.overbar[open]) #bar .tabs button .ic{scale:1;stroke-width:1.800}body:has(#infoDlg.overbar[open]) #bar #navChart .ic{scale:1.15;stroke-width:2.300}
-#bar #fab{flex:none;align-self:center;width:58px;height:58px;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--in);color:var(--on-in);box-shadow:0 10px 30px #0006}
-#bar #fab .ic{width:28px;height:28px;stroke-width:2.600;padding:0;border-radius:0}
-.notes #bar #fab,.noted .primary{background:var(--note);border-color:var(--note);color:var(--on-note)}
+#bar #fab{flex:none;align-self:center;width:58px;height:58px;padding:0;overflow:hidden;border:2px solid var(--in);border-radius:50%;display:grid;place-items:center;background:var(--card);color:var(--mut);box-shadow:0 10px 30px #0006}
+#bar #fab .ic{width:28px;height:28px;padding:0;border-radius:0}
+.notes #bar #fab{border-color:var(--note)}
+.noted .primary{background:var(--note);border-color:var(--note);color:var(--on-note)}
 .typing #bar,.kb #bar{display:none}
 /* campo rápido da tela inicial e busca recolhida */
 .lupa{display:grid;place-items:center;flex:none;min-width:40px;padding:7px 9px}
-#viewBox{margin-left:auto}
-.quick{margin-top:16px}#quickNote{margin-top:8px}#quickText{height:48px}#quickClose{width:48px}.qrow{display:flex;gap:8px}.qrow input{flex:1;min-width:0}.qrow button{flex:none;display:grid;place-items:center;width:44px;padding:0}
+.quick{margin-top:16px}.qrow{display:flex;gap:8px}.qrow input{flex:1;min-width:0;height:48px}.qrow button{flex:none;display:grid;place-items:center;width:48px;padding:0}
 .notes .quick .primary{background:var(--note);border-color:var(--note);color:var(--on-note)}
 #quickText{scroll-margin-top:12px}
-#quickMenu{margin-top:8px;padding:2px 14px 14px;background:var(--card);border:1px solid var(--line);border-radius:18px;animation:calcin .2s ease-out}
+#quickMenu,#noteMenu{margin-top:8px;padding:2px 14px 14px;background:var(--card);border:1px solid var(--line);border-radius:18px;animation:calcin .2s ease-out}
 #quickMenu .entry-main{display:none}
+#noteMenu{display:grid;gap:8px;padding-top:14px}#noteMenu .primary{min-height:44px}
 @media(max-width:359px){#quickMenu{padding-inline:8px}#quickMenu .modes button{padding-inline:2px;font-size:13px}}
 #quickMenu .actions{position:static;margin:12px 0 0;padding:0}#quickMenu .actions button{width:100%;min-height:44px}
 @media (orientation:landscape) and (min-width:900px) and (min-height:560px){#quick{flex:0 1 auto;display:flex;flex-direction:column;min-height:0}#quickMenu{min-height:0;overflow-y:auto;scrollbar-width:thin}}
 /* notas */
 .notes :focus-visible,.noted :focus-visible{outline-color:var(--note)}
-#notes h2{color:var(--note)}.searchrow{display:flex;gap:8px;margin:8px 0}#noteSearch{flex:1;min-width:0}
+#notes h2{color:var(--note)}#noteTop{margin-top:18px}#noteTop .lupa,#viewSel{width:44px;height:44px;padding:0}#noteSearch{width:100%;margin-top:8px}
 .note{align-items:flex-start;cursor:pointer}.note>.ic{width:28px;height:28px;color:var(--note)}
 .excerpt{font-size:13px;color:var(--mut);white-space:pre-line;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow-wrap:anywhere}
 .tag{color:var(--note);font-weight:700}
 #launchBtn{width:100%;border-color:var(--note);color:var(--note);font-weight:700}
 .actions.spread{justify-content:space-between}#noteSave,#invSave{margin-left:auto}
 /* modos de visualização das notas: lista (padrão), blocos e minimalista */
-#viewSel{display:flex;align-items:center;height:100%;padding:0 12px}.prev{width:26px;height:20px;fill:currentColor;flex:none}
+#viewSel{display:grid;place-items:center}.prev{width:26px;height:20px;fill:currentColor;flex:none}
 #noteViews{width:252px;grid-template-columns:repeat(3,1fr);gap:4px}
 #noteViews button{flex-direction:column;justify-content:center;gap:6px;padding:8px 4px;border:2px solid transparent;border-radius:12px;font-size:12px;color:var(--mut)}
 #noteViews .prev{width:48px;height:36px}#noteViews .on{color:var(--note);border-color:var(--note);font-weight:700}
@@ -239,7 +240,7 @@ main{display:flex;flex-direction:column;height:100vh;height:100dvh;padding-botto
 #list{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain}
 #chartBtn{position:static;display:flex;flex-direction:column;min-height:0;overflow-y:auto;scrollbar-width:thin}
 #chartBtn .side{flex:1;justify-content:center}#chartBtn .side .pie{width:min(260px,85%,32vh)}#chartBtn .minis{flex:none}
-#notes{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;margin-top:8px}#notes[hidden]{display:none}
+#notes{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;margin-top:8px}#notes[hidden]{display:none}#quickNote,#noteTop,#noteSearch{flex:none}
 #money[hidden]{display:none}
 .kb main{height:auto}
 }
@@ -358,7 +359,6 @@ dialog,#infoDlg.max{width:clamp(400px,33.333vw,560px);max-height:calc(100dvh - 2
 #filterMenu .sec{margin:4px 8px}#filterMenu button{min-height:40px;padding:6px 8px;border-radius:10px;font-size:13px}#filterMenu .on{color:var(--in);background:color-mix(in srgb,var(--in) 14%,transparent);font-weight:700}
 @media(max-width:359px){#list .item>span[data-open]{display:none}}
 /* foto e menu do perfil */
-#bar #fab{overflow:hidden}#bar #fab:not(.add){background:var(--card);border:2px solid var(--in);color:var(--mut)}
 .face{display:grid;place-items:center;flex:none;width:36px;height:36px;overflow:hidden;border-radius:50%;background:var(--line);font-size:16px;font-weight:700}
 .face img,#fab img{width:100%;height:100%;object-fit:cover}#fab>span{color:var(--txt);font-size:22px;font-weight:700}
 #meDlg{width:min(270px,calc(100% - 20px));margin:auto max(10px,calc((100% - 440px)/2)) calc(84px + env(safe-area-inset-bottom,0px)) auto;padding:10px}
@@ -421,13 +421,14 @@ html.locked body>*:not(#lock){display:none!important}
   <button type="button" id="chartBtn" aria-label="Ampliar análise do mês"></button>
   </div>
   <div id="notes" hidden>
-    <div class="row"><h2>Notas</h2><span class="mut" id="noteCount"></span></div>
-    <div class="searchrow">
+    <div class="quick" id="quickNote"><div class="qrow"><input id="quickNoteText" type="text" autocomplete="off" maxlength="500" autocapitalize="sentences" enterkeyhint="done" placeholder="Escreva uma nota…" aria-label="Adicionar nota"><button type="button" id="noteClose" aria-label="Cancelar" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div id="noteMenu" hidden><div class="btns"><button type="button" id="noteAsList">Criar lista</button><button type="button" id="noteMore">Mais opções</button></div><button type="button" id="noteQuickSave" class="primary">Salvar</button></div></div>
+    <div class="row" id="noteTop">
+      <h2>Notas</h2><span class="mut grow" id="noteCount"></span>
       <button type="button" id="noteSearchBtn" class="lupa" aria-label="Buscar nas notas" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg></button>
-      <input id="noteSearch" type="search" placeholder="Buscar nas notas" aria-label="Buscar nas notas" hidden>
       <details id="viewBox"><summary id="viewSel"></summary><div class="pop" id="noteViews" role="group" aria-label="Visualização das notas"><button type="button" data-layout="list"><svg class="prev" viewBox="0 0 40 30" aria-hidden="true"><rect x="1" y="1" width="38" height="8" rx="2"/><rect x="1" y="11" width="38" height="8" rx="2"/><rect x="1" y="21" width="38" height="8" rx="2"/></svg><span>Lista</span></button><button type="button" data-layout="tiles"><svg class="prev" viewBox="0 0 40 30" aria-hidden="true"><rect x="1" y="1" width="18" height="8" rx="2"/><rect x="21" y="1" width="18" height="8" rx="2"/><rect x="1" y="11" width="18" height="8" rx="2"/><rect x="21" y="11" width="18" height="8" rx="2"/><rect x="1" y="21" width="18" height="8" rx="2"/><rect x="21" y="21" width="18" height="8" rx="2"/></svg><span>Blocos</span></button><button type="button" data-layout="min"><svg class="prev" viewBox="0 0 40 30" aria-hidden="true"><rect x="1" y="3" width="27" height="3" rx="2"/><rect x="32" y="3" width="7" height="3" rx="2"/><rect x="1" y="10" width="27" height="3" rx="2"/><rect x="32" y="10" width="7" height="3" rx="2"/><rect x="1" y="17" width="27" height="3" rx="2"/><rect x="32" y="17" width="7" height="3" rx="2"/><rect x="1" y="24" width="27" height="3" rx="2"/><rect x="32" y="24" width="7" height="3" rx="2"/></svg><span>Minimalista</span></button></div></details>
     </div>
-    <div class="quick" id="quickNote"><div class="qrow"><input id="quickNoteText" type="text" autocomplete="off" maxlength="500" autocapitalize="sentences" enterkeyhint="done" placeholder="Escreva uma nota…" aria-label="Adicionar nota"><button type="button" class="primary" aria-label="Adicionar nota"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div></div>
+    <input id="noteSearch" type="search" placeholder="Buscar nas notas" aria-label="Buscar nas notas" hidden>
     <div id="noteList"></div>
   </div>
 </main>
@@ -1967,12 +1968,11 @@ function faceOfWho(w) {
   const photo = settings[photoKey(w)], name = w === 'b' ? settings.partner : settings.name;
   return photo ? `<img src="${photo}" alt="">` : name ? `<span>${esc([...name][0].toUpperCase())}</span>` : svg(PERSON);
 }
-// o botão da barra mostra o perfil; nas notas, cria uma nota
+// o botão da barra mostra o perfil
 function renderFab() {
-  const add = space === 'notes', w = split() ? scope : 'a';
-  $('fab').classList.toggle('add', add);
-  $('fab').setAttribute('aria-label', add ? 'Nova nota' : `Perfil: ${whoName(w)}`);
-  $('fab').innerHTML = add ? ui('plus') : faceOfWho(w);
+  const w = split() ? scope : 'a';
+  $('fab').setAttribute('aria-label', `Perfil: ${whoName(w)}`);
+  $('fab').innerHTML = faceOfWho(w);
 }
 function openMe() {
   const row = (attrs, face, title, on) => `<button type="button" ${attrs} class="li${on ? ' on' : ''}"${on === undefined ? '' : ` aria-pressed="${on}"`}><span class="face">${face}</span><span class="grow">${title}</span>${on ? ui('check') : ''}</button>`;
@@ -2726,7 +2726,7 @@ document.addEventListener('click', ev => {
   else if (d.caticon) setIcon(iconCat, d.caticon);
   else if (b.id === 'iconBtn') { const i = readIcon($('iconInput').value); i ? setIcon(iconCat, i) : toast('Use 1–2 letras ou um emoji da lista.'); }
   else if (b.id === 'iconReset') setIcon(iconCat, '');
-  else if (b.id === 'fab') space === 'notes' ? openNote() : openMe();
+  else if (b.id === 'fab') openMe();
   else if (d.me) { $('meDlg').close(); setScope(d.me); }
   else if ('join' in d) { $('meDlg').close(); settings.join = !settings.join; save(); render(); }
   else if (d.photo) { photoWho = d.photo; $('photoFile').click(); }
@@ -3029,10 +3029,32 @@ async function quickAdd() {
   quickType();
   if (simple && !rest) toast(plural(made.size, 'lançamento adicionado', 'lançamentos adicionados') + '.', () => { entries = entries.filter(e => !made.has(e.id)); save(); render(); });
 }
+// ao digitar, as opções da nota descem abaixo do campo
+function noteType() {
+  $('noteMenu').hidden = $('noteClose').hidden = !$('quickNoteText').value.trim();
+}
+function clearQuickNote() {
+  $('quickNoteText').value = '';
+  noteType();
+}
+// texto longo ou com valor fica no corpo, para poder virar lançamento
+const noteInBody = text => text.length > 80 || moneyLines(text).length > 0;
+// leva o que foi digitado para o editor completo (lista, anexos e formatação)
+function expandNote(asList) {
+  const text = $('quickNoteText').value.trim();
+  if (!text) return $('quickNoteText').focus();
+  clearQuickNote();
+  $('quickNoteText').blur();
+  openNote();
+  if (!asList && noteInBody(text)) $('noteBody').value = text;
+  else $('noteTitle').value = text;
+  if (asList) $('noteDlg').querySelector('[data-kind="list"]').click();
+  updateLaunch();
+}
 function quickNote() {
   const text = $('quickNoteText').value.trim();
   if (!text) return;
-  $('quickNoteText').value = '';
+  clearQuickNote();
   // título de lista abre o editor já no formato de lista
   if (LIST_TITLE.test(norm(text))) {
     $('quickNoteText').blur();
@@ -3040,8 +3062,7 @@ function quickNote() {
     $('noteTitle').value = text;
     return detectKind();
   }
-  // texto com valor fica no corpo, para poder virar lançamento
-  const inBody = text.length > 80 || moneyLines(text).length;
+  const inBody = noteInBody(text);
   const note = cleanNote({ id: newId(), title: inBody ? '' : text, body: inBody ? text : '', updatedAt: Date.now() });
   notes.push(note);
   save(); renderNotes(); autoFile();
@@ -3064,7 +3085,12 @@ $('quickMenu').addEventListener('click', ev => {
 });
 for (const [id, add] of [['quickText', quickAdd], ['quickNoteText', quickNote]])
   $(id).addEventListener('keydown', ev => { if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); add(); } });
-$('quickNote').querySelector('button').addEventListener('click', quickNote);
+$('quickNoteText').addEventListener('input', noteType);
+$('quickNoteText').addEventListener('keydown', ev => { if (ev.key === 'Escape') clearQuickNote(); });
+$('noteClose').addEventListener('click', clearQuickNote);
+$('noteQuickSave').addEventListener('click', quickNote);
+$('noteMore').addEventListener('click', () => expandNote(false));
+$('noteAsList').addEventListener('click', () => expandNote(true));
 for (const [id, redraw] of [['search', () => restartList()], ['noteSearch', () => renderNotes()]]) {
   $(id + 'Btn').addEventListener('click', () => toggleSearch(id, redraw));
   $(id).addEventListener('keydown', ev => { if (ev.key === 'Escape') { ev.preventDefault(); toggleSearch(id, redraw, false); } });
@@ -3119,7 +3145,7 @@ function renderNotes() {
       ${excerpt}<div class="mut">${date}${clip && ` · ${clip}`}${tag}</div></div>${more}`;
     return `<div class="swipe"><div class="opts"><button type="button" class="act-del" data-delnote="${esc(n.id)}" title="Excluir" aria-label="Excluir nota">${ui('trash')}</button></div>
       <div class="item note${cls}" data-note="${esc(n.id)}" tabindex="0" role="button">${inner}</div></div>`;
-  }).join('') || '<div class="empty">Nenhuma nota. Toque em + para escrever.</div>';
+  }).join('') || '<div class="empty">Nenhuma nota. Escreva no campo acima para criar.</div>';
 }
 function updateLaunch() {
   const list = moneyLines($('noteBody').value);

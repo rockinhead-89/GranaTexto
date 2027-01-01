@@ -3,6 +3,7 @@
 Controle financeiro por texto: digite `Almoço 25,00` e o app identifica valor, data e categoria.
 
 - Campo rápido na tela inicial (finanças e notas), com prévia do que foi entendido
+- Saldo em destaque, filtro do histórico em um só menu e perfil com foto na barra inferior
 - Lançamentos únicos, parcelados (`TV 1200 10x`) e recorrentes (`Aluguel 900 mensal`)
 - Análise do mês com gráfico, categorias e ícones personalizáveis
 - Notas rápidas e listas com valores (previsto e marcados), que podem virar lançamento

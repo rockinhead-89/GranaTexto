@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-NXb1g6Fh2z9GZ92oFVmojtkJfMDEkPOGY7cf4aMoWCk='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-MIqiYAgDspg4ctcVZQCmrMiAlXyM90NL6f5o9/T80WI='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>GranaTexto</title>
@@ -124,15 +124,12 @@ body:has(#infoDlg.overbar[open]) #bar .tabs button{color:var(--mut)}body:has(#in
 #viewBox{margin-left:auto}
 .quick{margin-top:8px}.qrow{display:flex;gap:8px}.qrow input{flex:1;min-width:0}.qrow button{flex:none;display:grid;place-items:center;width:44px;padding:0}
 .notes .quick .primary{background:var(--note);border-color:var(--note);color:var(--on-note)}
-.qprev{display:grid;gap:2px;font-size:12px;color:var(--mut);padding:0 4px 6px;max-height:30vh;overflow:auto}.qprev b{color:var(--fg,inherit)}
-/* em pé: o campo flutua acima da barra, ao alcance do polegar */
-@media (max-width:699.98px) and (orientation:portrait), (max-width:559.98px){
-.quick{position:fixed;left:50%;transform:translateX(-50%);width:min(440px,calc(100% - 20px));margin:0;z-index:3;bottom:calc(82px + env(safe-area-inset-bottom,0px));padding:6px;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 10px 30px #0004}
-.kb .quick{bottom:calc(var(--kbh,0px) + 8px)}
-body:has(#infoDlg[open]) .quick{display:none}
-main{padding-bottom:calc(160px + env(safe-area-inset-bottom,0px))}
-body>#toast{bottom:calc(150px + env(safe-area-inset-bottom,0px))}
-}
+#quickText{scroll-margin-top:12px}
+#quickMenu{margin-top:8px;padding:2px 14px 14px;background:var(--card);border:1px solid var(--line);border-radius:18px;animation:calcin .2s ease-out}
+#quickMenu .entry-main{display:none}
+@media(max-width:359px){#quickMenu{padding-inline:8px}#quickMenu .modes button{padding-inline:2px;font-size:13px}}
+#quickMenu .actions{position:static;margin:12px 0 0;padding:0}#quickMenu .actions button{width:100%;min-height:44px}
+@media (orientation:landscape) and (min-width:900px) and (min-height:560px){#quick{flex:0 1 auto;display:flex;flex-direction:column;min-height:0}#quickMenu{min-height:0;overflow-y:auto;scrollbar-width:thin}}
 /* notas */
 .notes :focus-visible,.noted :focus-visible{outline-color:var(--note)}
 #notes h2{color:var(--note)}.searchrow{display:flex;gap:8px;margin:8px 0}#noteSearch{flex:1;min-width:0}
@@ -410,7 +407,7 @@ html.locked body>*:not(#lock){display:none!important}
     </select>
   </div>
   <input id="search" type="search" placeholder="Buscar descrição ou categoria" style="width:100%;margin-top:8px" hidden>
-  <div class="quick" id="quick"><div class="qprev" id="quickPrev" aria-live="polite" hidden></div><div class="qrow"><input id="quickText" type="text" autocomplete="off" maxlength="500" autocapitalize="sentences" enterkeyhint="done" placeholder="Ex: Mercado 45,90" aria-label="Adicionar lançamento"><button type="button" class="primary" aria-label="Adicionar lançamento"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div></div>
+  <div class="quick" id="quick"><div class="qrow"><input id="quickText" type="text" autocomplete="off" maxlength="500" autocapitalize="sentences" enterkeyhint="done" placeholder="Ex: Mercado 45,90" aria-label="Adicionar lançamento"><button type="button" id="quickClose" class="lupa" aria-label="Cancelar" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button type="button" class="primary" aria-label="Adicionar lançamento"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div><div id="quickMenu" hidden></div></div>
   <div id="list"></div>
   <button type="button" id="moreBtn" hidden></button>
   </section>
@@ -1586,6 +1583,11 @@ let lastChips = '', formFrame = 0;
 const queueForm = () => { cancelAnimationFrame(formFrame); formFrame = requestAnimationFrame(renderForm); };
 let draft = '';
 function openForm(entry) {
+  // o que estava no campo rápido segue para a janela
+  if (quickOpen()) {
+    if (!entry) { draft = $('quickText').value; $('quickText').value = ''; }
+    closeQuick();
+  }
   form = entry ? { acc: accOf(entry), to: entry.to || '', id: entry.id, original: entry, category: entry.category, icon: entry.icon === iconOf(entry.category) ? '' : entry.icon,
     files: entry.files || [], memo: entry.memo || '', noteId: entry.noteId || '', time: entry.time, date: entry.date, value: entry.value.toFixed(2).replace('.', ','), editing: '', panel: false, type: '', mode: 'one', over: {} } : { id: null, category: '', icon: '', type: '', mode: 'one', over: {}, acc: '', to: '', files: [], memo: '', noteId: '' };
   $('parts').value = 2; $('per').value = 'total'; $('freq').value = 'm';
@@ -2783,7 +2785,7 @@ if (lightSystem.addEventListener) lightSystem.addEventListener('change', applyTh
 // teclado virtual: ajusta janelas e página à área que continua visível
 const screenArea = window.visualViewport;
 const typing = () => document.activeElement?.matches('input:not([type=checkbox]):not([type=file]), textarea, [contenteditable]');
-const showField = () => { if (typing()) document.activeElement.scrollIntoView({ block: 'center' }); };
+const showField = () => { if (typing()) document.activeElement.scrollIntoView({ block: document.activeElement.id === 'quickText' ? 'start' : 'center' }); };
 let areaHeight = 0, fullHeight = 0, areaWidth = 0, fieldTimer;
 function fitKeyboard() {
   const root = document.documentElement, height = screenArea.height;
@@ -2912,35 +2914,48 @@ document.addEventListener('click', ev => {
 
 /* ---------- campo rápido e busca recolhida ---------- */
 const blankForm = () => ({ id: null, category: '', icon: '', type: '', mode: 'one', over: {}, acc: '', to: '', files: [], memo: '', noteId: '' });
-// interpreta o texto do campo rápido sem mexer no rascunho da janela
-function quickParse(text) {
-  form = blankForm();
-  $('text').value = text;
-  return parseForm();
+// o menu é o mesmo da janela de lançamento: os elementos mudam de lugar enquanto se digita
+const quickOpen = () => !$('quickMenu').hidden;
+const menuParts = () => [...$('quickMenu').children];
+function closeQuick() {
+  if (!quickOpen()) return;
+  $('entryDlg').append(...menuParts());
+  $('quickMenu').hidden = $('quickClose').hidden = true;
 }
-function quickPreview() {
-  const text = $('quickText').value.trim(), box = $('quickPrev');
-  box.hidden = !text;
-  if (!text) return;
-  const { items, ignored } = quickParse(text);
-  const name = id => accounts.find(a => a.id === id)?.name || '';
-  box.innerHTML = items.map(i => `<div><b>${esc(i.description)} · ${money(i.value)}</b> · ${esc(i.category)} · ${esc(name(i.acc))}${i.transfer ? ` → ${esc(name(i.to))}` : ''}${i.date !== today() ? ` · ${brDate(i.date)}` : ''}${repText(i)}</div>`).join('')
-    + (ignored || !items.length ? '<div>Falta o valor ou a data é inválida: Enter abre os detalhes.</div>' : '');
+function cancelQuick() {
+  closeQuick();
+  $('quickText').value = '';
+}
+function quickType() {
+  const text = $('quickText').value;
+  if (!text.trim() && !(quickOpen() && (form.files.length || form.memo))) return closeQuick();
+  const opening = !quickOpen();
+  if (opening) {
+    form = blankForm();
+    $('parts').value = 2; $('per').value = 'total'; $('freq').value = 'm';
+    $('memo').value = $('newCat').value = $('formIcon').value = '';
+    $('emojiBox').open = $('extraBox').open = false;
+    $('saveBtn').textContent = 'Adicionar';
+    $('quickMenu').append(...$('entryDlg').querySelectorAll(':scope > .entry-col, :scope > .actions'));
+    $('quickMenu').hidden = $('quickClose').hidden = false;
+  }
+  $('text').value = text;
+  opening ? renderForm() : queueForm();
 }
 async function quickAdd() {
-  const text = $('quickText').value.trim();
-  if (!text) return;
-  const { items, ignored } = quickParse(text);
-  const done = () => { $('quickText').value = ''; $('quickPrev').hidden = true; };
-  // em caso de dúvida, nada é salvo sem conferir
-  if (!items.length || ignored) { draft = text; done(); $('quickText').blur(); return openForm(); }
-  const before = new Set(entries.map(e => e.id)), kept = draft, simple = !items.some(i => i.rep);
+  if (!$('quickText').value.trim()) return $('quickText').focus();
+  quickType();
+  const before = new Set(entries.map(e => e.id)), kept = draft, simple = !parseForm().items.some(i => i.rep);
   await submit();
   draft = kept;
   const made = new Set(entries.filter(e => !before.has(e.id)).map(e => e.id));
   if (!made.size) return;
-  done();
-  if (simple) toast(plural(made.size, 'lançamento adicionado', 'lançamentos adicionados') + '.', () => { entries = entries.filter(e => !made.has(e.id)); save(); render(); });
+  // o que não foi reconhecido continua no campo para correção
+  const rest = lines().filter(l => !parseLine(l)).join('; ');
+  cancelQuick();
+  $('quickText').value = rest;
+  quickType();
+  if (simple && !rest) toast(plural(made.size, 'lançamento adicionado', 'lançamentos adicionados') + '.', () => { entries = entries.filter(e => !made.has(e.id)); save(); render(); });
 }
 function quickNote() {
   const text = $('quickNoteText').value.trim();
@@ -2966,7 +2981,15 @@ function toggleSearch(id, redraw, open = $(id).hidden) {
   if (open) return $(id).focus();
   if ($(id).value) { $(id).value = ''; redraw(); }
 }
-$('quickText').addEventListener('input', quickPreview);
+$('quickText').addEventListener('input', quickType);
+$('quickText').addEventListener('focus', () => { if (!quickOpen() && $('quickText').value) quickType(); });
+$('quickText').addEventListener('keydown', ev => { if (ev.key === 'Escape') cancelQuick(); });
+$('quickClose').addEventListener('click', cancelQuick);
+// o botão principal do menu e a sugestão "Repetir" também atualizam o campo
+$('quickMenu').addEventListener('click', ev => {
+  if (ev.target.closest('#saveBtn')) { ev.stopPropagation(); quickAdd(); }
+  else if (ev.target.closest('[data-suggest]')) setTimeout(() => { $('quickText').value = lines().join('; '); }, 0);
+});
 for (const [id, add] of [['quick', quickAdd], ['quickNote', quickNote]]) {
   $(id + 'Text').addEventListener('keydown', ev => { if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); add(); } });
   $(id).querySelector('button').addEventListener('click', add);

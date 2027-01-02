@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-EsZFF1ni3YmlmIctZwL+fx+wTt19rL6ASB+NaYwRfIo='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-uPIr8UohA4IfIvmUpTuc/epTdVJnjlTXybp7mv2eXMA='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>GranaTexto</title>
@@ -203,6 +203,7 @@ dialog .actions button:only-child{width:100%;min-height:44px}
 /* contas: mesma grade e mesmo desenho dos cards */
 #accounts{margin-top:16px}.acchead b{font-size:15px}
 .acchead button{display:flex;align-items:center;gap:4px;padding:5px 12px;border-radius:99px;font-size:12px}.acchead .ic{width:14px;height:14px}
+.acctabs{display:flex;align-items:center;gap:8px}.acctabs i{color:var(--line);font-style:normal}.acchead .acctabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--mut);padding:3px 1px;font-size:15px;font-weight:700}.acchead .acctabs button[aria-pressed=true]{color:var(--txt);border-bottom-color:var(--in)}.noacc{padding:18px 0;font-size:13px}
 .accs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:8px 0 0}
 .accs button{display:flex;align-items:center;gap:10px;text-align:left;height:62px;padding:0 12px;min-width:0;border-radius:14px}
 .accs button::after{content:"›";color:var(--mut);font-size:18px}
@@ -1257,16 +1258,16 @@ function pickFace(icon) {
   $('accIcon').value = '';
   $('accIconSel').innerHTML = `Ícone ${ico(faceOf({ id: accId, icon }))} ▾`;
 }
-function openAccount(id) {
+function openAccount(id, card) {
   accId = id;
   const a = accounts.find(x => x.id === id);
-  $('accTitle').textContent = a ? a.name : 'Nova conta';
+  $('accTitle').textContent = a ? a.name : card ? 'Novo cartão' : 'Nova conta';
   $('accInfo').textContent = a ? `Saldo acumulado: ${money(balances()[id])}` : 'Crie carteiras, bancos ou reservas.';
   $('accName').value = a ? a.name : '';
   $('accSum').checked = !a?.hold;
   $('accWhoBox').hidden = !settings.couple;
   $('accWho').innerHTML = options(['a', 'b', 'both'].map(w => ({ id: w, name: whoName(w) })), a ? whoOf(a.id) : split() ? scope : 'a');
-  $('accCard').checked = !!a?.card;
+  $('accCard').checked = a ? !!a.card : !!card;
   $('cardClose').value = a?.card?.close || 1;
   $('cardDue').value = a?.card?.due || 10;
   $('cardView').value = a?.card?.view || 'each';
@@ -1291,6 +1292,7 @@ function saveAccount() {
   if (accFace) a.icon = accFace; else delete a.icon;
   if (hold) a.hold = true; else delete a.hold;
   if (card) a.card = card; else delete a.card;
+  accTab = card ? 'card' : 'money';
   if (settings.couple) setOwner(a, $('accWho').value);
   $('accDlg').close();
   save(); render();
@@ -1587,8 +1589,10 @@ function render() {
   $('sum').innerHTML = Object.entries(TYPES).map(([k, label]) =>
     `<button type="button" data-card="${k}"><span class="mut">${label} ›</span><b class="${CLS[k]}">${money(t[k])}</b>${k === 'investment' && invest.length ? `<span class="mut">Carteira: ${money(applied(invest))}</span>` : ''}</button>`).join('');
   const held = balances();
-  $('accounts').innerHTML = `<div class="row acchead"><b>Contas</b><button type="button" data-acc="" aria-label="Nova conta">${ui('plus')} Nova</button></div><div class="accs${accClass()}">` + accounts.filter(a => mine(a.id)).map(a =>
-    a.card ? cardTile(a) : `<button type="button" data-acc="${esc(a.id)}"${a.hold ? ' class="held" title="Conta separada: não soma no saldo"' : ''}>${ico(faceOf(a))}<span class="grow"><span class="mut cut">${esc(a.name)}</span><b class="cut${held[a.id] < 0 ? ' out' : ''}">${money(held[a.id])}</b></span></button>`).join('') + '</div>';
+  const shown = tabAccounts(), cards = accTab === 'card';
+  const tab = (key, label) => `<button type="button" data-acctab="${key}" aria-pressed="${accTab === key}">${label}</button>`;
+  $('accounts').innerHTML = `<div class="row acchead"><span class="acctabs">${tab('money', 'Contas')}<i aria-hidden="true">|</i>${tab('card', 'Cartões')}</span><button type="button" data-acc="" aria-label="${cards ? 'Novo cartão' : 'Nova conta'}">${ui('plus')} ${cards ? 'Novo' : 'Nova'}</button></div><div class="accs${accClass()}">` + shown.map(a =>
+    a.card ? cardTile(a) : `<button type="button" data-acc="${esc(a.id)}"${a.hold ? ' class="held" title="Conta separada: não soma no saldo"' : ''}>${ico(faceOf(a))}<span class="grow"><span class="mut cut">${esc(a.name)}</span><b class="cut${held[a.id] < 0 ? ' out' : ''}">${money(held[a.id])}</b></span></button>`).join('') + '</div>' + (shown.length ? '' : '<div class="mut noacc">Nenhum cartão. Toque em Novo para cadastrar.</div>');
   fitValues();
   renderWho();
   setupAccs();
@@ -1605,11 +1609,14 @@ function reservedTotal() {
   const map = balances();
   return Math.round(accounts.filter(a => a.hold && mine(a.id)).reduce((n, a) => n + map[a.id], 0) * 100) / 100 || 0;
 }
+// contas e cartões ficam em abas separadas
+let accTab = 'money';
+const tabAccounts = () => accounts.filter(a => mine(a.id) && !!a.card === (accTab === 'card'));
 // contas: passando do espaço visível (1 linha em pé, 3 deitado), o resto desliza para o lado
 const NARROW = matchMedia('(max-width:599px)');
 const SIDE = matchMedia('(orientation:landscape) and (min-width:640px), (min-width:700px)'), BROAD = matchMedia('(min-width:1100px)');
 function accClass() {
-  const n = accounts.filter(a => mine(a.id)).length;
+  const n = tabAccounts().length;
   const [fit, peek] = BROAD.matches ? [9, 18] : SIDE.matches ? [6, 12] : NARROW.matches ? [2, 4] : [4, 8];
   return n <= fit ? '' : n > peek ? ' flow peek' : ' flow';
 }
@@ -3051,7 +3058,8 @@ document.addEventListener('click', ev => {
   else if (b.id === 'spend') showSpend();
   else if (d.calstep) { cal = { month: addMonths(cal.month + '-01', +d.calstep).slice(0, 7), day: '' }; showCalendar(); }
   else if (d.calday) { cal.day = d.calday; showCalendar(); }
-  else if ('acc' in d) d.acc ? showAccount(d.acc) : openAccount('');
+  else if ('acctab' in d) { accTab = d.acctab; accScroll = 0; render(); }
+  else if ('acc' in d) d.acc ? showAccount(d.acc) : openAccount('', accTab === 'card');
   else if (b.id === 'accSave') saveAccount();
   else if (b.id === 'accDel') removeAccount();
   else if (b.id === 'accAdjust') { $('accDlg').close(); openAdjust(accId); }

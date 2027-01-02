@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-NbRmZSRbwj1LO/h9xMsykB136OPEkvUlwJxH5bav/B4='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-Y3i7OXLx4YafzGF/9CR99hn07XKXfK9qnIQNx+PaNSw='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>GranaTexto</title>
@@ -119,6 +119,8 @@ body:has(#infoDlg.overbar[open]) #bar .tabs button{color:var(--mut)}body:has(#in
 .lupa{display:grid;place-items:center;flex:none;min-width:40px;padding:7px 9px}
 .quick{margin-top:16px}.qrow{display:flex;gap:8px}.qrow input{flex:1;min-width:0;height:48px}.qrow button{flex:none;display:grid;place-items:center;width:48px;padding:0}
 .notes .quick .primary{background:var(--note);border-color:var(--note);color:var(--on-note)}
+.quick .qrow input,#billText{--hl:var(--in);background:var(--card);border:2px solid var(--hl);box-shadow:0 0 0 4px color-mix(in srgb,var(--hl) 22%,transparent)}
+.quick .qrow #quickNoteText{--hl:var(--note)}
 #quickText{scroll-margin-top:12px}
 #quickMenu,#noteMenu{margin-top:8px;padding:2px 14px 14px;background:var(--card);border:1px solid var(--line);border-radius:18px;animation:calcin .2s ease-out}
 #quickMenu .entry-main{display:none}
@@ -168,6 +170,7 @@ body:has(#infoDlg.overbar[open]) #bar .tabs button{color:var(--mut)}body:has(#in
 @keyframes calcin{from{opacity:0;transform:translateY(-6px)}}@media(max-height:480px){#calc button{height:32px}}
 @media(prefers-reduced-motion:reduce){#calc{animation:none}}
 .pop button:active,.li:active,#bar button:active{background:var(--line)}
+.item .rm{border:0;background:none;color:var(--mut);padding:6px}.item input[data-pick]{flex:none;width:20px;height:20px;margin:0 4px}.picks{gap:8px;flex-wrap:wrap}.picks button:disabled{opacity:.5}.item:has(>.rm,>[data-pick])>.st.done{display:none}
 .sec{margin:18px 0 6px;font-size:12px;color:var(--in);letter-spacing:.04em}
 .li{display:flex;align-items:center;gap:14px;width:100%;min-height:56px;padding:8px 4px;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;cursor:pointer}
 .li .grow{display:grid}
@@ -1013,15 +1016,20 @@ function choose(verb, e) {
   return new Promise(done => dlg.addEventListener('close', () => done(dlg.returnValue), { once: true }));
 }
 function removeEntries(e, scope) {
-  const gone = inScope(e, scope), ids = new Set(gone.map(x => x.id)), s = series[e.series], stopped = s?.stop;
+  const s = series[e.series], stopped = s?.stop;
+  const gone = inScope(e, scope);
   if (s && (scope === 'next' || scope === 'all')) s.stop = true;
+  removeList(gone, () => { if (s) s.stop = stopped; });
+}
+function removeList(gone, restored) {
+  const ids = new Set(gone.map(x => x.id));
   entries = entries.filter(x => !ids.has(x.id));
   backup = [...gone, ...backup.filter(x => !ids.has(x.id))].slice(0, Math.max(500, gone.length));
   save(); render();
   toast(gone.length > 1 ? `${gone.length} lançamentos excluídos.` : 'Lançamento excluído.', () => {
     backup = backup.filter(x => !ids.has(x.id));
     entries.push(...gone.filter(g => !entries.some(x => x.id === g.id)));
-    if (s) s.stop = stopped;
+    restored?.();
     save(); render();
     toast(gone.length > 1 ? 'Lançamentos restaurados.' : 'Lançamento restaurado.');
   });
@@ -1335,16 +1343,17 @@ const monthBills = () => cardBills().filter(b => cardOf(b.card).view === 'bill' 
 const billDebt = (until, from = '') => cents(cardBills().filter(b => b.date <= until && b.date >= from).reduce((n, b) => n + b.open, 0));
 const monthName = key => `${MONTHS[+key.slice(5) - 1]}/${key.slice(0, 4)}`;
 const billState = b => !b.total ? '' : !b.open ? 'Paga' : b.date < today() ? 'Em atraso' : b.paid ? 'Paga em parte' : 'A pagar';
-function billRow(b) {
+function billRow(b, actions = '') {
   const a = accounts.find(x => x.id === b.card);
-  return `<div class="item" data-billopen="${esc(b.id)}" role="button" tabindex="0">${ico(faceOf(a))}<div class="grow"><div class="title"><span class="cut">${esc(b.description)}</span></div><div class="mut">Vence ${brDate(b.date)} · ${billState(b)}</div></div><span class="val out">-${money(b.open || b.total)}</span></div>`;
+  return `<div class="item" data-billopen="${esc(b.id)}" role="button" tabindex="0">${ico(faceOf(a))}<div class="grow"><div class="title"><span class="cut">${esc(b.description)}</span></div><div class="mut">Vence ${brDate(b.date)} · ${billState(b)}</div></div><span class="val out">-${money(b.open || b.total)}</span>${actions}</div>`;
 }
 // no card da conta: o que falta pagar até a fatura que está aberta
 function cardTile(a) {
   const now = billKey(a.card, today()), owed = cents(billsOf(a).filter(b => b.key <= now).reduce((n, b) => n + b.open, 0));
   return `<button type="button" data-acc="${esc(a.id)}" title="Cartão de crédito: fatura a pagar">${ico(faceOf(a))}<span class="grow"><span class="mut cut">${esc(a.name)}</span><b class="cut${owed ? ' out' : ''}">${money(owed)}</b></span></button>`;
 }
-let billView = { card: '', key: '' }, payBill = null;
+let billView = { card: '', key: '', picking: false }, payBill = null;
+const billItems = (a, key) => sorted(entries.filter(e => e.acc === a.id && !e.transfer && billKey(a.card, e.date) === key));
 // parcelas que só entrariam em faturas futuras, por compra
 function parcelsAhead(a) {
   const now = billKey(a.card, today()), groups = {};
@@ -1355,12 +1364,17 @@ function showBill(id, key) {
   const a = accounts.find(x => x.id === id);
   if (!a?.card) return;
   const now = billKey(a.card, today());
-  billView = { card: id, key: key || (billView.card === id && $('infoDlg').open ? billView.key : now) };
+  const shown = billView.card === id && $('infoDlg').open && ['account', 'pick'].includes(infoMode);
+  const next = key || (billView.card === id && $('infoDlg').open ? billView.key : now);
+  const same = shown && next === billView.key;
+  const typed = same ? $('billText')?.value || '' : '', focused = same && document.activeElement?.id === 'billText';
+  billView = { card: id, key: next, picking: same && billView.picking };
   accView = id;
   const all = billsOf(a), k = billView.key;
   const bill = all.find(b => b.key === k) || { total: 0, paid: 0, open: 0, date: dueDate(a.card, k) };
   const older = cents(all.filter(b => b.key < k).reduce((n, b) => n + b.open, 0)), owed = cents(older + bill.open);
-  const list = sorted(entries.filter(e => e.acc === id && !e.transfer && billKey(a.card, e.date) === k));
+  const list = billItems(a, k), picking = billView.picking && list.length > 0;
+  billView.picking = picking;
   const step = (n, label) => `<button type="button" data-bill="${n}" aria-label="${n < 0 ? 'Fatura anterior' : 'Próxima fatura'}">${ui(label)}</button>`;
   const button = (act, label, cls = '') => `<button type="button" data-cardact="${act}"${cls && ` class="${cls}"`}>${label}</button>`;
   openInfo(a.name,
@@ -1368,11 +1382,38 @@ function showBill(id, key) {
      <div class="mut">Fecha ${brDate(dayOf(k, a.card.close))} · vence ${brDate(bill.date)}${billState(bill) ? ` · ${billState(bill)}` : ''}</div>
      <b class="val big-val">${money(bill.total)}</b>
      <dl class="dl">${bill.paid ? `<dt>Já pago</dt><dd>${money(bill.paid)}</dd>` : ''}${older ? `<dt>Faturas anteriores em aberto</dt><dd class="out">${money(older)}</dd>` : ''}<dt>Falta pagar</dt><dd>${money(owed)}</dd></dl>
-     <div class="qrow"><input id="billText" autocomplete="off" maxlength="200" autocapitalize="sentences" enterkeyhint="done" placeholder="Ex.: Pizza 60" aria-label="Item da fatura">${button('add', ui('plus'), 'primary')}</div>
+     ${picking ? '' : `<div class="qrow"><input id="billText" autocomplete="off" maxlength="200" autocapitalize="sentences" enterkeyhint="done" placeholder="Ex.: Pizza 60" aria-label="Item da fatura">${button('add', ui('plus'), 'primary')}</div>
      <div class="mut" style="margin-top:6px">Escreva o item e o valor. Para parcelar, acrescente 10x. Ex.: TV 1200 10x.</div>
-     <div class="btns" style="margin-top:12px">${owed ? button('pay', 'Pagar') : ''}${button('fee', 'Juros')}${parcelsAhead(a).length ? button('early', 'Antecipar parcelas') : ''}${button('edit', 'Editar cartão')}</div>
-     <h3 class="sec">${plural(list.length, 'item', 'itens')}</h3>
-     ${list.map(e => itemHtml(e, '', id)).join('') || '<div class="empty">Nenhum item nesta fatura.</div>'}`, 'account');
+     <div class="btns" style="margin-top:12px">${owed ? button('pay', 'Pagar') : ''}${button('fee', 'Juros')}${parcelsAhead(a).length ? button('early', 'Antecipar parcelas') : ''}${button('edit', 'Editar cartão')}</div>`}
+     <div class="row"><h3 class="sec">${plural(list.length, 'item', 'itens')}</h3>${list.length && !picking ? button('pick', 'Selecionar') : ''}</div>
+     ${list.map(e => itemHtml(e, picking ? `<input type="checkbox" data-pick="${esc(e.id)}" aria-label="Selecionar ${esc(e.description)}">` : `<button type="button" class="rm" data-billrm="${esc(e.id)}" title="Excluir item" aria-label="Excluir item">${ui('trash')}</button>`, id)).join('') || '<div class="empty">Nenhum item nesta fatura.</div>'}
+     ${picking ? `<div class="actions picks">${button('pickoff', 'Cancelar')}${button('pickall', 'Todos')}${button('pickdel', 'Excluir', 'primary')}</div>` : ''}`, picking ? 'pick' : 'account');
+  if (picking) countPicks();
+  else { $('billText').value = typed; if (focused) $('billText').focus(); }
+}
+const picked = () => [...$('infoBody').querySelectorAll('[data-pick]:checked')].map(x => x.dataset.pick);
+function countPicks() {
+  const n = picked().length, button = $('infoBody').querySelector('[data-cardact="pickdel"]');
+  button.disabled = !n;
+  button.textContent = n ? `Excluir (${n})` : 'Excluir';
+}
+function removeItem(id) {
+  const e = entries.find(x => x.id === id);
+  if (!e) return;
+  if (!e.series) return removeEntries(e, 'one');
+  choose('Excluir', e).then(scope => scope && removeEntries(e, scope));
+}
+// vários de uma vez: confirma antes; de compra parcelada sai só a parcela mostrada
+async function removeMany(list, title, extra = '') {
+  if (!list.length) return;
+  const note = list.some(e => e.total) ? 'Das compras parceladas sai só a parcela desta fatura. ' : '';
+  if (!await confirmBox(title, `${plural(list.length, 'item será excluído', 'itens serão excluídos')}, total de ${money(cents(list.reduce((n, e) => n + (e.type === 'income' ? -e.value : e.value), 0)))}. ${note}${extra}`, 'Excluir')) return;
+  billView.picking = false;
+  removeList(list);
+}
+function removeBill(id) {
+  const [card, key] = id.split('|'), a = accounts.find(x => x.id === card);
+  removeMany(billItems(a, key), `Excluir a fatura ${monthName(key)} de ${a.name}?`, billsOf(a).find(b => b.key === key)?.paid ? 'Os pagamentos já feitos são mantidos.' : '');
 }
 // um item por linha; em outra fatura que não a aberta, a compra entra no último dia dela
 function addToBill() {
@@ -1384,10 +1425,10 @@ function addToBill() {
   if (norm(item.description).startsWith('juros')) Object.assign(item, { category: 'Juros', icon: '💸' });
   const made = expand(item);
   entries.push(...made);
+  $('billText').value = '';
   save(); render();
-  showBill(a.id);
   $('billText').focus();
-  toast(made.length > 1 ? `${made.length} parcelas adicionadas.` : 'Item adicionado.', () => { entries = entries.filter(e => !made.includes(e)); save(); render(); showBill(a.id); });
+  toast(made.length > 1 ? `${made.length} parcelas adicionadas.` : 'Item adicionado.', () => { entries = entries.filter(e => !made.includes(e)); save(); render(); });
 }
 const payers = () => accounts.filter(a => !a.card);
 function openBillPay() {
@@ -1409,8 +1450,7 @@ function payCard(value, from) {
   entries.push(item);
   $('payDlg').close();
   save(); render();
-  showBill(a.id);
-  toast(`Pago ${money(value)}.`, () => { entries = entries.filter(e => e !== item); save(); render(); if ($('infoDlg').open) showBill(a.id); });
+  toast(`Pago ${money(value)}.`, () => { entries = entries.filter(e => e !== item); save(); render(); });
 }
 // antecipação: escolhe a compra, quantas parcelas (as últimas) e quanto foi pago
 function showEarly() {
@@ -1457,7 +1497,7 @@ function anticipate() {
   showBill(a.id, billKey(a.card, today()));
   toast(`${plural(list.length, 'parcela antecipada', 'parcelas antecipadas')}.${full > value ? ` Desconto de ${money(cents(full - value))}.` : ''}`, () => {
     entries = entries.filter(e => e !== item).map(e => before.find(x => x.id === e.id) || e);
-    save(); render(); if ($('infoDlg').open) showBill(a.id);
+    save(); render();
   });
 }
 function cardFields() {
@@ -1468,7 +1508,15 @@ function cardFields() {
 }
 $('accCard').addEventListener('change', cardFields);
 $('infoBody').addEventListener('click', ev => {
-  const step = ev.target.closest('[data-bill]'), act = ev.target.closest('[data-cardact]')?.dataset.cardact;
+  const step = ev.target.closest('[data-bill]'), act = ev.target.closest('[data-cardact]')?.dataset.cardact, rm = ev.target.closest('[data-billrm]');
+  if (rm) return removeItem(rm.dataset.billrm);
+  // selecionando, o toque em qualquer parte do item marca ou desmarca
+  const row = billView.picking && infoMode === 'pick' && ev.target.closest('.item');
+  if (row) {
+    const box = row.querySelector('[data-pick]');
+    if (ev.target !== box) box.checked = !box.checked;
+    return countPicks();
+  }
   if (step) return showBill(billView.card, addMonths(billView.key + '-01', +step.dataset.bill).slice(0, 7));
   if (act === 'add') addToBill();
   else if (act === 'pay') openBillPay();
@@ -1477,13 +1525,24 @@ $('infoBody').addEventListener('click', ev => {
   else if (act === 'back') showBill(billView.card);
   else if (act === 'anticipate') anticipate();
   else if (act === 'edit') { $('infoDlg').close(); openAccount(billView.card); }
+  else if (act === 'pick' || act === 'pickoff') { billView.picking = act === 'pick'; showBill(billView.card); }
+  else if (act === 'pickall') {
+    const boxes = [...$('infoBody').querySelectorAll('[data-pick]')], all = boxes.every(x => x.checked);
+    boxes.forEach(x => { x.checked = !all; });
+    countPicks();
+  } else if (act === 'pickdel') {
+    const ids = new Set(picked());
+    removeMany(entries.filter(e => ids.has(e.id)), 'Excluir os itens marcados?');
+  }
 });
 $('infoBody').addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.id === 'billText') { ev.preventDefault(); addToBill(); } });
 $('infoBody').addEventListener('input', ev => { if (ev.target.id === 'earlyCount' && ev.target.value) earlyFill(); });
 $('infoBody').addEventListener('change', ev => { if (ev.target.id === 'earlyBuy') earlyFill(true); });
 for (const type of ['click', 'keydown']) document.addEventListener(type, ev => {
   const row = ev.target.closest?.('[data-billopen]');
-  if (!row || (type === 'keydown' && ev.key !== 'Enter')) return;
+  if (!row || ev.target.closest('button') || (type === 'keydown' && ev.key !== 'Enter')) return;
+  const swipe = row.closest('.swipe');
+  if (swipe?.classList.contains('open')) return slide(swipe, false);
   const [card, key] = row.dataset.billopen.split('|');
   showBill(card, key);
 });
@@ -1539,6 +1598,7 @@ function render() {
   renderList();
   renderChartCard();
   renderNotes();
+  if ($('infoDlg').open && ['account', 'pick'].includes(infoMode) && cardOf(accView)) showBill(accView);
 }
 // total das contas separadas, fora do saldo
 function reservedTotal() {
@@ -1602,7 +1662,7 @@ function statusMark(e, tap) {
 }
 function itemHtml(e, actions, viewAcc) {
   const pending = isPending(e), late = pending && e.date < today();
-  const detail = e.transfer ? `${esc(accName(e.acc))} → ${esc(accName(e.to))}` : esc(e.category) + (accOf(e) !== mainAcc() ? ` · ${esc(accName(e.acc))}` : '');
+  const detail = e.transfer ? `${esc(accName(e.acc))} → ${esc(accName(e.to))}` : esc(e.category) + (accOf(e) !== mainAcc() && accOf(e) !== viewAcc ? ` · ${esc(accName(e.acc))}` : '');
   const third = pending
     ? `<div class="third">${late ? '<span class="flag late">Atraso</span>' : ''}${e.paid ? `<span>pago ${money(e.paid)}</span>` : ''}</div>`
     : e.late ? `<div class="third"><span class="flag late">Efetivado com atraso</span></div>` : '';
@@ -1630,7 +1690,7 @@ function renderList() {
   if (order === 'old') found.reverse();
   else if (order !== 'new') found.sort((x, y) => x.description.localeCompare(y.description, 'pt-BR') * (order === 'az' ? 1 : -1));
   $('list').innerHTML = found.map(e => {
-    if (e.bill) return billRow(e);
+    if (e.bill) return `<div class="swipe"><div class="opts"><button type="button" class="act-del" data-billdel="${esc(e.id)}" title="Excluir fatura" aria-label="Excluir fatura">${ui('trash')}</button></div>${billRow(e, moreButton + ui('left') + '</button>')}</div>`;
     let row = itemHtml(e, moreButton + ui('left') + '</button>');
     if (isPending(e)) row = row.replace('<div class="item future"', '<div class="item future" tabindex="0" aria-label="Lançamento pendente. Deslize para a direita ou pressione Enter para efetivar."');
     return `<div class="swipe"${e.planned ? ' style="--w:110px"' : ''}>${isPending(e) ? `<div class="reveal" aria-hidden="true">${ui('check')} Efetivar hoje</div>` : ''}
@@ -2877,6 +2937,8 @@ function editInline(el) {
   });
 }
 $('list').addEventListener('click', ev => {
+  const bill = ev.target.closest('[data-billdel]');
+  if (bill) return removeBill(bill.dataset.billdel);
   const item = ev.target.closest('.item');
   if (!item?.dataset.id || ev.target.closest('input')) return;
   const button = ev.target.closest('button'), row = item.closest('.swipe');

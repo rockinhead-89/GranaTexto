@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-evCqlUPicQTOeAEBvzhsc5PYuwse4qtCFGRT5PWPnQM='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-XkFbp6sI54GuM+qGNslzv+x8iIXIQIl9CrJocsUHyhA='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>GranaTexto</title>
@@ -249,28 +249,36 @@ main{display:flex;flex-direction:column;height:100vh;height:100dvh;padding-botto
 .accs button{height:46px}#accounts,#histHead,#chartBtn{margin-top:10px}
 #bar{gap:6px}.tabs{gap:0;padding:6px}#bar button{padding:4px 0}#bar #fab{width:46px;height:46px}
 }
-/* deitado: saldo e resumo em um painel à esquerda, contas à direita, sem sobrar espaço */
-@media (orientation:landscape) and (min-width:640px){
-#summary{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:14px}
-#who,#due{grid-column:1/-1}
+/* card do saldo: título fora, valor com previsões ao lado, resumo e quanto posso gastar (em pé e deitado) */
 #resumo{position:relative;display:flex;flex-direction:column;justify-content:space-evenly;min-width:0;margin-top:36px;padding:0 12px;background:var(--card);border:1px solid var(--line);border-radius:14px}
 :root.light #resumo{box-shadow:0 1px 2px #18181b12,0 4px 14px #18181b0f}
-.acchead{height:28px}
 .saldo{position:static}
-.hero{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;column-gap:12px;padding:6px 0;text-align:left}
-.hero>.lbl{position:absolute;top:-37px;left:2px;line-height:28px;font-size:15px;font-weight:700;color:var(--txt)}
+.hero{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;column-gap:12px;padding:8px 0;text-align:left}
+.hero>.lbl{position:absolute;top:-37px;left:-1px;line-height:28px;font-size:15px;font-weight:700;color:var(--txt)}
 .hero>b{font-size:28px}.hero>b:last-child{margin-inline:auto}
-.facts{display:grid;flex:1;min-width:128px;max-width:190px;margin-left:auto;font-size:11.5px;line-height:1.5}
+.facts{display:grid;flex:1;min-width:128px;max-width:210px;margin-left:auto;font-size:11.5px;line-height:1.5}
 .facts .mut{display:block;font-size:inherit}.facts .sep{display:none}.facts .kv{display:flex;justify-content:space-between;gap:8px}
 #adjustBtn{top:-37px;right:0;display:grid;place-items:center;width:28px;height:28px;padding:0}
 #sum{margin:0;border-bottom:0}
-#spend{order:1;border-top:1px solid var(--line);border-radius:0;padding:6px 4px}
+#spend{order:1;border-top:1px solid var(--line);border-radius:0;padding:7px 4px}
+/* contas estreitas: sem a seta e com ícone menor, para o nome caber */
+@media (orientation:portrait),(orientation:landscape) and (min-width:640px){.accs button{gap:8px;padding:0 9px}.accs .ic{width:22px;height:22px}.accs .mut{font-size:12px}}
+@media (orientation:portrait){.accs button::after{display:none}}
+/* deitado: card do saldo à esquerda, contas à direita */
+@media (orientation:landscape) and (min-width:640px){
+#summary{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);column-gap:14px}
+#who,#due{grid-column:1/-1}
+.acchead{height:28px}
+.hero{padding:6px 0}
+#spend{padding-block:6px}
 #accounts{min-width:0;margin-top:0}
 .accs{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:max-content}
 .accs.flow{grid-template-columns:none;grid-template-rows:repeat(3,auto);grid-auto-columns:calc((100% - 8px)/2);margin:-2px -6px -10px;padding:10px 6px 12px;scroll-padding-inline:6px}
 .accs.flow.peek{grid-auto-columns:calc((100% - 8px)/2 - 14px)}
 }
-@media (orientation:landscape) and (min-width:640px) and (max-width:759.98px){.accs button{gap:6px;padding:0 10px}.accs button>.ic{display:none}#sum b{font-size:13px}#sum .mut{font-size:10.5px}.hero{padding:2px 0}.hero>b{width:100%;text-align:center;line-height:1.15}.facts{flex:none;width:100%;max-width:none;min-width:0;font-size:10.5px;line-height:1.3}#resumo{padding:0 8px}#sum{grid-template-columns:repeat(3,auto);justify-content:space-between}}
+@media (orientation:landscape) and (min-width:640px) and (max-width:899.98px){.accs button::after{display:none}}
+@media (orientation:landscape) and (min-width:640px) and (max-width:759.98px){#summary{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.accs button{gap:6px;padding:0 8px}.accs button>.ic{display:none}#sum b{font-size:13px}#sum .mut{font-size:10.5px}.hero{padding:2px 0}#resumo{padding:0 8px}}
+@media (orientation:landscape) and (min-width:640px) and (max-width:759.98px),(max-width:359.98px){.hero>b{width:100%;text-align:center;line-height:1.15}.facts{flex:none;width:100%;max-width:none;min-width:0;font-size:10.5px;line-height:1.3}#sum{grid-template-columns:repeat(3,auto);justify-content:space-between}}
 @media (orientation:landscape) and (min-width:1100px){
 .accs:has(>:nth-child(7)){grid-template-columns:repeat(3,minmax(0,1fr))}
 .accs.flow{grid-auto-columns:calc((100% - 16px)/3)}.accs.flow.peek{grid-auto-columns:calc((100% - 16px)/3 - 10px)}
@@ -1384,7 +1392,7 @@ for (const media of [NARROW, SIDE, BROAD]) media.addEventListener('change', () =
 
 // card de tamanho fixo: valor grande diminui a letra em vez de ser cortado
 function fitValues() {
-  for (const el of document.querySelectorAll('.hero>b, #sum b, #sum .mut, .accs b')) {
+  for (const el of document.querySelectorAll('.hero>b, #sum b, #sum .mut, .accs b, .accs .mut')) {
     el.style.fontSize = '';
     for (let size = parseFloat(getComputedStyle(el).fontSize); el.clientWidth && el.scrollWidth > el.clientWidth && size > 10; size -= .5) el.style.fontSize = `${size - .5}px`;
   }

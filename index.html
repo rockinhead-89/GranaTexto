@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-XkFbp6sI54GuM+qGNslzv+x8iIXIQIl9CrJocsUHyhA='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-G99ibb8ZYY1QkQtfvEmijFpH/5e58h3L8HHA9i5QqZg='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>GranaTexto</title>
@@ -88,7 +88,6 @@ textarea{width:100%;resize:none}
 .actions{position:sticky;bottom:-18px;display:flex;justify-content:flex-end;background:var(--card);padding:10px 0 18px;margin-bottom:-18px}
 html,body{overscroll-behavior-y:contain}
 #pull{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:6;background:var(--pop);border:1px solid var(--line);border-radius:99px;padding:6px 14px;font-size:12px;white-space:nowrap}
-#moreBtn{width:100%;margin-top:8px}
 #chartBtn{display:block;width:100%;margin-top:16px;padding:14px;border-radius:16px;text-align:left}
 .side{display:flex;align-items:center;gap:14px;margin-top:10px}.side .pie{width:clamp(112px,38%,190px);margin:0;flex:none}
 .minis{display:grid;gap:8px;flex:1;min-width:0}.mini{display:grid;grid-template-columns:9px 1fr auto;align-items:center;column-gap:7px}.mini i{width:9px;height:9px;border-radius:3px}.mini b{grid-column:2/4;font-variant-numeric:tabular-nums}
@@ -185,7 +184,7 @@ dialog .actions button:only-child{width:100%;min-height:44px}
 .swipe .item input{user-select:text;-webkit-user-select:text}
 @media(pointer:coarse){dialog,dialog *{scrollbar-width:none}dialog::-webkit-scrollbar,dialog ::-webkit-scrollbar{display:none}}
 /* sombras sutis no tema claro */
-:root.light .item,:root.light .accs button,:root.light #chartBtn,:root.light #search,:root.light #noteSearch,:root.light #viewSel,:root.light #moreBtn{box-shadow:0 1px 2px #18181b12,0 4px 14px #18181b0f}
+:root.light .item,:root.light .accs button,:root.light #chartBtn,:root.light #search,:root.light #noteSearch,:root.light #viewSel{box-shadow:0 1px 2px #18181b12,0 4px 14px #18181b0f}
 :root.light .tabs,:root.light #bar #fab{box-shadow:0 8px 24px #18181b26}
 /* abertura: o ícone surge e o app abre a partir dele */
 #splash{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:var(--bg);pointer-events:none;animation:splashOut .35s ease .65s forwards}
@@ -264,8 +263,8 @@ main{display:flex;flex-direction:column;height:100vh;height:100dvh;padding-botto
 /* contas estreitas: sem a seta e com ícone menor, para o nome caber */
 @media (orientation:portrait),(orientation:landscape) and (min-width:640px){.accs button{gap:8px;padding:0 9px}.accs .ic{width:22px;height:22px}.accs .mut{font-size:12px}}
 @media (orientation:portrait){.accs button::after{display:none}}
-/* deitado: card do saldo à esquerda, contas à direita */
-@media (orientation:landscape) and (min-width:640px){
+/* deitado ou tela larga: card do saldo à esquerda, contas à direita */
+@media (orientation:landscape) and (min-width:640px),(min-width:700px){
 #summary{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);column-gap:14px}
 #who,#due{grid-column:1/-1}
 .acchead{height:28px}
@@ -276,11 +275,11 @@ main{display:flex;flex-direction:column;height:100vh;height:100dvh;padding-botto
 .accs.flow{grid-template-columns:none;grid-template-rows:repeat(3,auto);grid-auto-columns:calc((100% - 8px)/2);margin:-2px -6px -10px;padding:10px 6px 12px;scroll-padding-inline:6px}
 .accs.flow.peek{grid-auto-columns:calc((100% - 8px)/2 - 14px)}
 }
-@media (orientation:landscape) and (min-width:640px) and (max-width:899.98px){.accs button::after{display:none}}
-@media (orientation:landscape) and (min-width:640px) and (max-width:759.98px){#summary{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.accs button{gap:6px;padding:0 8px}.accs button>.ic{display:none}#sum b{font-size:13px}#sum .mut{font-size:10.5px}.hero{padding:2px 0}#resumo{padding:0 8px}}
-@media (orientation:landscape) and (min-width:640px) and (max-width:759.98px),(max-width:359.98px){.hero>b{width:100%;text-align:center;line-height:1.15}.facts{flex:none;width:100%;max-width:none;min-width:0;font-size:10.5px;line-height:1.3}#sum{grid-template-columns:repeat(3,auto);justify-content:space-between}}
-@media (orientation:landscape) and (min-width:1100px){
-.accs:has(>:nth-child(7)){grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (orientation:landscape) and (min-width:640px) and (max-width:899.98px),(min-width:700px) and (max-width:899.98px){.accs button::after{display:none}}
+@media (orientation:landscape) and (min-width:640px) and (max-width:759.98px),(min-width:700px) and (max-width:759.98px){#summary{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.accs button{gap:6px;padding:0 8px}.accs button>.ic{display:none}#sum b{font-size:13px}#sum .mut{font-size:10.5px}.hero{padding:2px 0}#resumo{padding:0 8px}}
+@media (orientation:landscape) and (min-width:640px) and (max-width:759.98px),(min-width:700px) and (max-width:759.98px),(max-width:359.98px){.hero>b{width:100%;text-align:center;line-height:1.15}.facts{flex:none;width:100%;max-width:none;min-width:0;font-size:10.5px;line-height:1.3}#sum{grid-template-columns:repeat(3,auto);justify-content:space-between}}
+@media (min-width:1100px){
+.accs:not(.flow):has(>:nth-child(7)){grid-template-columns:repeat(3,minmax(0,1fr))}
 .accs.flow{grid-auto-columns:calc((100% - 16px)/3)}.accs.flow.peek{grid-auto-columns:calc((100% - 16px)/3 - 10px)}
 }
 /* deitado e baixo (barra do navegador ocupando a tela): linhas menores para o campo de digitação aparecer */
@@ -454,7 +453,6 @@ html.locked body>*:not(#lock){display:none!important}
   </div>
   <input id="search" type="search" placeholder="Buscar descrição ou categoria" style="width:100%;margin-top:8px" hidden>
   <div id="list"></div>
-  <button type="button" id="moreBtn" hidden></button>
   </section>
   <button type="button" id="chartBtn" aria-label="Ampliar análise do mês"></button>
   </div>
@@ -1352,7 +1350,7 @@ function reservedTotal() {
 }
 // contas: passando do espaço visível (1 linha em pé, 3 deitado), o resto desliza para o lado
 const NARROW = matchMedia('(max-width:599px)');
-const SIDE = matchMedia('(orientation:landscape) and (min-width:640px)'), BROAD = matchMedia('(orientation:landscape) and (min-width:1100px)');
+const SIDE = matchMedia('(orientation:landscape) and (min-width:640px), (min-width:700px)'), BROAD = matchMedia('(min-width:1100px)');
 function accClass() {
   const n = accounts.filter(a => mine(a.id)).length;
   const [fit, peek] = BROAD.matches ? [9, 18] : SIDE.matches ? [6, 12] : NARROW.matches ? [2, 4] : [4, 8];
@@ -1419,9 +1417,7 @@ function itemHtml(e, actions, viewAcc) {
 }
 const act = (a, e, label, title) => `<button type="button" class="act-${a}" data-act="${a}" data-id="${esc(e.id)}" title="${title}" aria-label="${title}">${label}</button>`;
 const sorted = list => [...list].sort((a, b) => b.date.localeCompare(a.date) || b.updatedAt - a.updatedAt);
-const LIMIT = 3;
-let showAll = false, listShow = 'all', listOrder = 'new';
-const WIDE = matchMedia('(min-width: 700px), (orientation: landscape) and (min-width: 560px)');
+let listShow = 'all', listOrder = 'new';
 const moreButton = '<button type="button" data-more aria-label="Opções" aria-expanded="false">';
 function renderList() {
   const f = listShow, order = listOrder, q = norm($('search').value).trim();
@@ -1429,13 +1425,7 @@ function renderList() {
     (f === 'all' || (f === 'future' ? isPending(e) : f === 'transfer' ? e.transfer : ofType(e, f))) && norm(e.description + ' ' + e.category).includes(q)));
   if (order === 'old') found.reverse();
   else if (order !== 'new') found.sort((x, y) => x.description.localeCompare(y.description, 'pt-BR') * (order === 'az' ? 1 : -1));
-  // na ordem padrão, o que está em atraso vem primeiro
-  const isLate = e => isPending(e) && e.date < today();
-  const list = order === 'new' ? [...found.filter(isLate), ...found.filter(e => !isLate(e))] : found;
-  const all = showAll || WIDE.matches;
-  $('moreBtn').hidden = WIDE.matches || list.length <= LIMIT;
-  $('moreBtn').textContent = showAll ? 'Ver menos' : `Ver mais (${list.length - LIMIT})`;
-  $('list').innerHTML = (all ? list : list.slice(0, LIMIT)).map(e => {
+  $('list').innerHTML = found.map(e => {
     let row = itemHtml(e, moreButton + ui('left') + '</button>');
     if (isPending(e)) row = row.replace('<div class="item future"', '<div class="item future" tabindex="0" aria-label="Lançamento pendente. Deslize para a direita ou pressione Enter para efetivar."');
     return `<div class="swipe"${e.planned ? ' style="--w:110px"' : ''}>${isPending(e) ? `<div class="reveal" aria-hidden="true">${ui('check')} Efetivar hoje</div>` : ''}
@@ -1944,7 +1934,7 @@ function renderWho() {
   $('who').innerHTML = views().map(w => `<button type="button" data-scope="${w}" class="${w === scope ? 'on' : ''}" aria-pressed="${w === scope}">${esc(whoName(w))}</button>`).join('');
 }
 function setScope(w) {
-  scope = w; showAll = false;
+  scope = w;
   render();
 }
 // arrastar os cards para o lado alterna o perfil
@@ -2713,7 +2703,7 @@ document.addEventListener('click', ev => {
     return $('fieldInput')?.focus();
   }
   if ('close' in d) b.closest('dialog').close();
-  else if (d.step) { const x = new Date(view.year, view.month + +d.step, 1); view.year = x.getFullYear(); view.month = x.getMonth(); showAll = false; render(); }
+  else if (d.step) { const x = new Date(view.year, view.month + +d.step, 1); view.year = x.getFullYear(); view.month = x.getMonth(); render(); }
   else if (d.card === 'investment') showInvest();
   else if (d.card) {
     const list = sorted(monthEntries().filter(e => d.card === 'balance' || ofType(e, d.card)));
@@ -2807,7 +2797,6 @@ document.addEventListener('click', ev => {
   else if (b.id === 'backupBtn') showBackup();
   else if (b.id === 'chartBtn') { chart.mode = 'expense'; chart.sel = -1; chart.rot = 0; showAnalysis(); animatePie(); }
   else if (b.id === 'csvBtn') exportCsv();
-  else if (b.id === 'moreBtn') { showAll = !showAll; renderList(); }
   else if (b.id === 'clearBtn') clearAll();
 });
 $('infoBody').addEventListener('change', ev => {
@@ -2843,7 +2832,6 @@ $('preview').addEventListener('input', ev => {
   const name = ev.target.dataset.name;
   if (name && (ev.target.value || name === 'value')) form[name] = ev.target.value;
 });
-const restartList = () => { showAll = false; renderList(); };
 $('preview').addEventListener('change', ev => {
   const { over, key } = ev.target.dataset;
   if (!over || !ev.target.value) return;
@@ -2860,12 +2848,12 @@ function pickList(button) {
   // o botão fica marcado enquanto a lista não está no padrão
   $('filterBtn').classList.toggle('on', listShow !== 'all' || listOrder !== 'new');
   $('filterBox').open = false;
-  restartList();
+  renderList();
 }
 $('filterBox').addEventListener('toggle', () => { if ($('filterBox').open) $('filterMenu').scrollIntoView({ block: 'nearest' }); });
 $('acc').addEventListener('change', ev => { form.acc = ev.target.value; renderForm(); });
 $('accTo').addEventListener('change', ev => { form.to = ev.target.value; renderForm(); });
-$('search').addEventListener('input', restartList);
+$('search').addEventListener('input', renderList);
 // puxar a tela para baixo, a partir do topo, atualiza
 const PULL = 90;
 let pull = null;
@@ -3131,7 +3119,7 @@ $('noteClose').addEventListener('click', clearQuickNote);
 $('noteQuickSave').addEventListener('click', quickNote);
 $('noteMore').addEventListener('click', () => expandNote(false));
 $('noteAsList').addEventListener('click', () => expandNote(true));
-for (const [id, redraw] of [['search', () => restartList()], ['noteSearch', () => renderNotes()]]) {
+for (const [id, redraw] of [['search', () => renderList()], ['noteSearch', () => renderNotes()]]) {
   $(id + 'Btn').addEventListener('click', () => toggleSearch(id, redraw));
   $(id).addEventListener('keydown', ev => { if (ev.key === 'Escape') { ev.preventDefault(); toggleSearch(id, redraw, false); } });
 }
@@ -3615,7 +3603,6 @@ $('noteList').addEventListener('click', ev => {
 $('noteList').addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.matches('[data-note]')) { ev.preventDefault(); openNote(ev.target.dataset.note); } });
 $('noteList').addEventListener('pointerover', ev => { if (ev.pointerType === 'mouse' && ev.target.closest('[data-more]')) slide(ev.target.closest('.swipe'), true); });
 $('noteList').addEventListener('pointerout', ev => { const w = ev.target.closest('.swipe'); if (ev.pointerType === 'mouse' && w && !w.contains(ev.relatedTarget)) slide(w, false); });
-if (WIDE.addEventListener) WIDE.addEventListener('change', renderList);
 
 $('accGrid').innerHTML = EMOJIS.map(e => `<button type="button" data-face="${e}">${ico(e)}</button>`).join('');
 $('emojiGrid').innerHTML = EMOJIS.map(e => `<button type="button" data-emoji="${e}">${ico(e)}</button>`).join('');

@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-/QruHuEVJv6eQ+GuUcGofF+xXLmEO7RwmJJ+d5TVijo='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-1wbJxIsBhAlYLdA/KQBnkSXmVed48KVqiJQP5EI815g='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>GranaTexto</title>
@@ -162,7 +162,7 @@ body:has(#infoDlg.overbar[open]) #bar .tabs button{color:var(--mut)}body:has(#in
 .dragging.left .reveal{visibility:hidden}.dragging.left .opts{visibility:visible;transition:none}
 .saldo [data-card]{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 /* menus no estilo Material */
-#calc{position:fixed;z-index:8;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:min(272px,calc(100vw - 16px));margin:0;padding:8px;background:var(--pop);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 24px #0006;animation:calcin .18s ease-out}#calc[hidden]{display:none}
+#calc{position:fixed;z-index:8;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:min(272px,calc(100vw - 16px));margin:0;padding:8px;background:var(--pop);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 24px #0006;animation:calcin .18s ease-out}#calc[hidden]{display:none}#calc.flow{position:static;width:min(316px,100%);margin:8px auto 0}
 #calc button{height:40px;padding:0;font-size:18px;font-variant-numeric:tabular-nums}#calc .op{color:var(--note);font-weight:700}#calc .eq{grid-row:span 2;height:auto;background:var(--in);border-color:var(--in);color:var(--on-in)}#calc .zero{grid-column:span 2}
 #calc output{grid-column:1/-1;text-align:right;color:var(--mut);font-variant-numeric:tabular-nums}#calc output:empty{display:none}
 @keyframes calcin{from{opacity:0;transform:translateY(-6px)}}@media(max-height:480px){#calc button{height:32px}}
@@ -567,7 +567,10 @@ html.locked body>*:not(#lock){display:none!important}
     <div id="accGrid" class="emojis"></div>
   </details>
   <label class="mut field2" id="accWhoBox">De quem é<select id="accWho"></select></label>
-  <label class="li"><span class="grow">Somar no saldo total<span class="mut">Desligado, o saldo fica reservado.</span></span><input type="checkbox" role="switch" id="accSum"></label>
+  <label class="li" id="accSumBox"><span class="grow">Somar no saldo total<span class="mut">Desligado, o saldo fica reservado.</span></span><input type="checkbox" role="switch" id="accSum"></label>
+  <label class="li"><span class="grow">Cartão de crédito<span class="mut">Compras entram na fatura; o saldo muda ao pagar.</span></span><input type="checkbox" role="switch" id="accCard"></label>
+  <div id="cardBox" class="stack"><div class="opts2"><label class="mut">Dia que fecha<input id="cardClose" type="number" inputmode="numeric" min="1" max="28"></label><label class="mut">Dia que vence<input id="cardDue" type="number" inputmode="numeric" min="1" max="28"></label></div>
+    <label class="mut field2">No histórico<select id="cardView"><option value="each">Cada compra</option><option value="bill">Uma linha por fatura</option></select></label></div>
   <div class="row" id="accTools"><button type="button" id="accMove">Transferir</button><button type="button" id="accAdjust">Ajustar saldo</button><button type="button" id="accDel" class="danger">Excluir</button></div>
   <div class="actions"><button type="button" id="accSave" class="primary">Salvar</button></div>
 </dialog>
@@ -683,7 +686,8 @@ const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const norm = s => ' ' + String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9º]+/g, ' ').trim() + ' ';
 const newId = () => `gt_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
 // nada é efetivado sozinho: o que nasceu no futuro fica pendente até o usuário efetivar
-const isPending = e => !!e.pending || e.date > today();
+// compra no cartão não fica pendente: quem se paga é a fatura
+const isPending = e => (!!e.pending || e.date > today()) && (e.transfer || !cardOf(e.acc));
 const own = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
 const reserved = name => name in Object.prototype;
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -837,6 +841,8 @@ function clean(e) {
     ...(e.series && own(FREQ, e.freq) && { freq: e.freq })
   };
 }
+const cardDay = (v, d) => Math.min(28, Math.max(1, parseInt(v, 10) || d));
+const cleanCard = c => ({ close: cardDay(c.close, 1), due: cardDay(c.due, 10), view: c.view === 'bill' ? 'bill' : 'each' });
 const cleanPhoto = v => typeof v === 'string' && v.length < 1e5 && /^data:image\/jpeg;base64,[\w+/=]+$/.test(v) ? v : '';
 let entries, backup, cats, settings, icons, learned, series, notes, accounts, invest;
 function load() {
@@ -853,7 +859,7 @@ function load() {
   }
   const saved = read(KEY.settings, {});
   settings = { cumulativeBalance: !!saved.cumulativeBalance, ai: saved.ai !== false, autoFile: saved.autoFile !== false, seen: !!saved.seen, theme: ['light', 'system'].includes(saved.theme) ? saved.theme : 'dark', noteView: ['tiles', 'min'].includes(saved.noteView) ? saved.noteView : 'list', weekStart: saved.weekStart === 1 ? 1 : 0, remind: [1, 3, 7].includes(saved.remind) ? saved.remind : 3, goal: Math.max(0, Number(saved.goal) || 0), name: String(saved.name || '').trim().slice(0, 30), couple: saved.couple === true, join: saved.join !== false, partner: String(saved.partner || '').trim().slice(0, 30), photo: cleanPhoto(saved.photo), partnerPhoto: cleanPhoto(saved.partnerPhoto) };
-  accounts = read(KEY.accounts, []).filter(a => a && typeof a.id === 'string' && typeof a.name === 'string' && a.name.trim()).map(a => ({ id: a.id.slice(0, 40), name: a.name.trim().slice(0, 30), ...(a.icon && { icon: String(a.icon).slice(0, 16) }), ...(a.hold === true && { hold: true }), ...(['b', 'both'].includes(a.who) && { who: a.who }) }));
+  accounts = read(KEY.accounts, []).filter(a => a && typeof a.id === 'string' && typeof a.name === 'string' && a.name.trim()).map(a => ({ id: a.id.slice(0, 40), name: a.name.trim().slice(0, 30), ...(a.icon && { icon: String(a.icon).slice(0, 16) }), ...(a.hold === true && { hold: true }), ...(a.card && { card: cleanCard(a.card) }), ...(['b', 'both'].includes(a.who) && { who: a.who }) }));
   if (!accounts.length) accounts = [{ id: 'bank', name: 'Conta' }, { id: 'wallet', name: 'Carteira' }];
   notes = read(KEY.notes, []).map(cleanNote).filter(Boolean);
   invest = read(KEY.invest, []).map(cleanInvest).filter(Boolean);
@@ -1203,25 +1209,28 @@ function totals() {
   const done = sum(month.filter(e => !isPending(e)));
   const before = settings.cumulativeBalance ? entries.filter(e => e.date < monthKey()) : [];
   const settled = list => list.filter(e => !isPending(e));
+  const start = monthKey() + '-01', current = monthKey() >= today().slice(0, 7);
+  const owed = current ? billDebt(addDays(addMonths(start, 1), -1), monthKey() === today().slice(0, 7) || settings.cumulativeBalance ? '' : start) : 0;
   return {
     ...done,
     balance: freeBalance([...settled(month), ...settled(before)]),
-    projected: freeBalance([...month, ...before, ...(settings.cumulativeBalance ? [] : overdue())]),
-    ahead: [...month, ...before, ...overdue()].some(isPending)
+    projected: Math.round((freeBalance([...month, ...before, ...(settings.cumulativeBalance ? [] : overdue())]) - owed) * 100) / 100 || 0,
+    ahead: owed > 0 || [...month, ...before, ...overdue()].some(isPending)
   };
 }
 // saldo disponível: o que está em conta reservada não entra; transferir para ela tira do saldo
 function freeBalance(list) {
-  const held = new Set(accounts.filter(a => a.hold).map(a => a.id)), open = id => held.has(id) || !mine(id) ? 0 : 1;
+  const held = new Set(accounts.filter(a => a.hold || a.card).map(a => a.id)), open = id => held.has(id) || !mine(id) ? 0 : 1;
   const total = list.reduce((n, e) => n + e.value * (e.transfer ? open(toOf(e)) - open(accOf(e)) : open(accOf(e)) * (e.type === 'income' ? 1 : -1)), 0);
   return Math.round(total * 100) / 100 || 0;
 }
 
 /* ---------- contas ---------- */
 const hasAccount = id => accounts.some(a => a.id === id);
-const accOf = e => hasAccount(e.acc) ? e.acc : accounts[0].id;
-const toOf = e => hasAccount(e.to) ? e.to : accounts[0].id;
-const accName = id => accounts.find(a => a.id === id)?.name || accounts[0].name;
+const mainAcc = () => (accounts.find(a => !a.card) || accounts[0]).id;
+const accOf = e => hasAccount(e.acc) ? e.acc : mainAcc();
+const toOf = e => hasAccount(e.to) ? e.to : mainAcc();
+const accName = id => (accounts.find(a => a.id === id) || accounts.find(a => a.id === mainAcc())).name;
 // saldo de cada conta: tudo o que já foi efetivado, de todos os meses
 function balances() {
   const map = Object.fromEntries(accounts.map(a => [a.id, 0]));
@@ -1249,7 +1258,12 @@ function openAccount(id) {
   $('accSum').checked = !a?.hold;
   $('accWhoBox').hidden = !settings.couple;
   $('accWho').innerHTML = options(['a', 'b', 'both'].map(w => ({ id: w, name: whoName(w) })), a ? whoOf(a.id) : split() ? scope : 'a');
+  $('accCard').checked = !!a?.card;
+  $('cardClose').value = a?.card?.close || 1;
+  $('cardDue').value = a?.card?.due || 10;
+  $('cardView').value = a?.card?.view || 'each';
   $('accTools').hidden = !a;
+  cardFields();
   $('accIconBox').open = false;
   pickFace(a?.icon || '');
   $('accDlg').showModal();
@@ -1259,13 +1273,16 @@ function saveAccount() {
   const name = capital($('accName').value.trim()).slice(0, 30);
   if (!name) return toast('Informe o nome da conta.');
   if (accounts.some(a => a.id !== accId && norm(a.name) === norm(name))) return toast('Já existe uma conta com esse nome.');
-  const hold = !$('accSum').checked;
-  if (hold && !accounts.some(x => x.id !== accId && !x.hold)) return toast('Ao menos uma conta precisa somar no saldo.');
+  const card = $('accCard').checked && cleanCard({ close: $('cardClose').value, due: $('cardDue').value, view: $('cardView').value });
+  const hold = !card && !$('accSum').checked;
+  if ((hold || card) && !accounts.some(x => x.id !== accId && !x.hold && !x.card)) return toast('Ao menos uma conta precisa somar no saldo.');
+  pinAccounts();
   let a = accounts.find(x => x.id === accId);
   if (!a) accounts.push(a = { id: newId() });
   a.name = name;
   if (accFace) a.icon = accFace; else delete a.icon;
   if (hold) a.hold = true; else delete a.hold;
+  if (card) a.card = card; else delete a.card;
   if (settings.couple) setOwner(a, $('accWho').value);
   $('accDlg').close();
   save(); render();
@@ -1289,6 +1306,187 @@ function transferFrom(id) {
   $('text').focus();
 }
 
+/* ---------- cartão de crédito ---------- */
+const cardOf = id => accounts.find(a => a.id === id)?.card;
+const cents = v => Math.round(v * 100) / 100 || 0;
+const dayOf = (month, day) => `${month}-${String(day).padStart(2, '0')}`;
+// a fatura leva o nome do mês em que fecha; compra no dia do fechamento já vai para a próxima
+const billKey = (card, date) => +date.slice(8) >= card.close ? addMonths(date.slice(0, 7) + '-01', 1).slice(0, 7) : date.slice(0, 7);
+const dueDate = (card, key) => dayOf(card.due > card.close ? key : addMonths(key + '-01', 1).slice(0, 7), card.due);
+// faturas de um cartão: os pagamentos quitam da mais antiga para a mais nova
+function billsOf(a) {
+  const totals = {};
+  let money_ = 0;
+  for (const e of entries) {
+    if (!e.transfer && e.acc === a.id) {
+      const key = billKey(a.card, e.date);
+      totals[key] = cents((totals[key] || 0) + (e.type === 'income' ? -e.value : e.value));
+    } else if (e.transfer && !isPending(e)) money_ += e.to === a.id ? e.value : e.acc === a.id ? -e.value : 0;
+  }
+  return Object.keys(totals).sort().map(key => {
+    if (totals[key] < 0) money_ -= totals[key];
+    const total = Math.max(0, totals[key]), paid = cents(Math.max(0, Math.min(money_, total)));
+    money_ -= paid;
+    return { bill: true, card: a.id, key, id: `${a.id}|${key}`, description: `Fatura ${a.name}`, date: dueDate(a.card, key), total, paid, open: cents(total - paid), value: total };
+  });
+}
+const cardBills = () => accounts.filter(a => a.card && mine(a.id)).flatMap(billsOf);
+const monthBills = () => cardBills().filter(b => cardOf(b.card).view === 'bill' && b.total && b.date.startsWith(monthKey()));
+const billDebt = (until, from = '') => cents(cardBills().filter(b => b.date <= until && b.date >= from).reduce((n, b) => n + b.open, 0));
+const monthName = key => `${MONTHS[+key.slice(5) - 1]}/${key.slice(0, 4)}`;
+const billState = b => !b.total ? '' : !b.open ? 'Paga' : b.date < today() ? 'Em atraso' : b.paid ? 'Paga em parte' : 'A pagar';
+function billRow(b) {
+  const a = accounts.find(x => x.id === b.card);
+  return `<div class="item" data-billopen="${esc(b.id)}" role="button" tabindex="0">${ico(faceOf(a))}<div class="grow"><div class="title"><span class="cut">${esc(b.description)}</span></div><div class="mut">Vence ${brDate(b.date)} · ${billState(b)}</div></div><span class="val out">-${money(b.open || b.total)}</span></div>`;
+}
+// no card da conta: o que falta pagar até a fatura que está aberta
+function cardTile(a) {
+  const now = billKey(a.card, today()), owed = cents(billsOf(a).filter(b => b.key <= now).reduce((n, b) => n + b.open, 0));
+  return `<button type="button" data-acc="${esc(a.id)}" title="Cartão de crédito: fatura a pagar">${ico(faceOf(a))}<span class="grow"><span class="mut cut">${esc(a.name)}</span><b class="cut${owed ? ' out' : ''}">${money(owed)}</b></span></button>`;
+}
+let billView = { card: '', key: '' }, payBill = null;
+// parcelas que só entrariam em faturas futuras, por compra
+function parcelsAhead(a) {
+  const now = billKey(a.card, today()), groups = {};
+  for (const e of entries) if (e.acc === a.id && !e.transfer && e.total && billKey(a.card, e.date) > now) (groups[e.series] ||= []).push(e);
+  return Object.values(groups).map(list => list.sort((x, y) => x.seq - y.seq));
+}
+function showBill(id, key) {
+  const a = accounts.find(x => x.id === id);
+  if (!a?.card) return;
+  const now = billKey(a.card, today());
+  billView = { card: id, key: key || (billView.card === id && $('infoDlg').open ? billView.key : now) };
+  accView = id;
+  const all = billsOf(a), k = billView.key;
+  const bill = all.find(b => b.key === k) || { total: 0, paid: 0, open: 0, date: dueDate(a.card, k) };
+  const older = cents(all.filter(b => b.key < k).reduce((n, b) => n + b.open, 0)), owed = cents(older + bill.open);
+  const list = sorted(entries.filter(e => e.acc === id && !e.transfer && billKey(a.card, e.date) === k));
+  const step = (n, label) => `<button type="button" data-bill="${n}" aria-label="${n < 0 ? 'Fatura anterior' : 'Próxima fatura'}">${ui(label)}</button>`;
+  const button = (act, label, cls = '') => `<button type="button" data-cardact="${act}"${cls && ` class="${cls}"`}>${label}</button>`;
+  openInfo(a.name,
+    `<div class="row">${step(-1, 'left')}<b>Fatura ${monthName(k)}</b>${step(1, 'right')}</div>
+     <div class="mut">Fecha ${brDate(dayOf(k, a.card.close))} · vence ${brDate(bill.date)}${billState(bill) ? ` · ${billState(bill)}` : ''}</div>
+     <b class="val big-val">${money(bill.total)}</b>
+     <dl class="dl">${bill.paid ? `<dt>Já pago</dt><dd>${money(bill.paid)}</dd>` : ''}${older ? `<dt>Faturas anteriores em aberto</dt><dd class="out">${money(older)}</dd>` : ''}<dt>Falta pagar</dt><dd>${money(owed)}</dd></dl>
+     <div class="qrow"><input id="billText" autocomplete="off" maxlength="200" autocapitalize="sentences" enterkeyhint="done" placeholder="Ex: TV 1200 10x" aria-label="Item da fatura">${button('add', ui('plus'), 'primary')}</div>
+     <div class="btns" style="margin-top:12px">${owed ? button('pay', 'Pagar') : ''}${button('fee', 'Juros')}${parcelsAhead(a).length ? button('early', 'Antecipar parcelas') : ''}${button('edit', 'Editar cartão')}</div>
+     <h3 class="sec">${plural(list.length, 'item', 'itens')}</h3>
+     ${list.map(e => itemHtml(e, '', id)).join('') || '<div class="empty">Nenhum item nesta fatura.</div>'}`, 'account');
+}
+// um item por linha; em outra fatura que não a aberta, a compra entra no último dia dela
+function addToBill() {
+  const a = accounts.find(x => x.id === billView.card), item = parseLine($('billText').value.trim());
+  if (!item) return toast('Escreva o item e o valor.');
+  if (item.date === today() && billKey(a.card, item.date) !== billView.key) item.date = addDays(dayOf(billView.key, a.card.close), -1);
+  Object.assign(item, { acc: a.id, type: 'expense' });
+  delete item.transfer; delete item.to; delete item.pending;
+  if (norm(item.description).startsWith('juros')) Object.assign(item, { category: 'Juros', icon: '💸' });
+  const made = expand(item);
+  entries.push(...made);
+  save(); render();
+  showBill(a.id);
+  $('billText').focus();
+  toast(made.length > 1 ? `${made.length} parcelas adicionadas.` : 'Item adicionado.', () => { entries = entries.filter(e => !made.includes(e)); save(); render(); showBill(a.id); });
+}
+const payers = () => accounts.filter(a => !a.card);
+function openBillPay() {
+  const a = accounts.find(x => x.id === billView.card);
+  payBill = { card: a.id, max: cents(billsOf(a).filter(b => b.key <= billView.key).reduce((n, b) => n + b.open, 0)) };
+  $('payTitle').textContent = 'Pagar fatura';
+  $('payInfo').textContent = `${a.name} · falta ${money(payBill.max)}`;
+  $('payValue').value = signed(payBill.max);
+  $('payAcc').innerHTML = options(payers(), homeAccount());
+  $('payDlg').showModal();
+  $('payValue').select();
+}
+const payment = (a, value, from) => clean({ description: `Pagamento fatura ${a.name}`, value, date: today(), category: 'Transferência', icon: '🔁', type: 'expense', transfer: true, acc: from, to: a.id });
+function payCard(value, from) {
+  const a = accounts.find(x => x.id === payBill.card);
+  if (!value) return toast('Informe o valor.');
+  if (value > payBill.max) return toast('O valor é maior que o que falta pagar.');
+  const item = payment(a, value, from);
+  entries.push(item);
+  $('payDlg').close();
+  save(); render();
+  showBill(a.id);
+  toast(`Pago ${money(value)}.`, () => { entries = entries.filter(e => e !== item); save(); render(); if ($('infoDlg').open) showBill(a.id); });
+}
+// antecipação: escolhe a compra, quantas parcelas (as últimas) e quanto foi pago
+function showEarly() {
+  const a = accounts.find(x => x.id === billView.card), groups = parcelsAhead(a);
+  if (!groups.length) return showBill(a.id);
+  openInfo(a.name,
+    `<button type="button" class="back" data-cardact="back">${ui('left')} Voltar</button>
+     <label class="mut field2">Compra<select id="earlyBuy">${options(groups.map(g => ({ id: g[0].series, name: `${g[0].description} · ${g.length}x a vencer` })))}</select></label>
+     <label class="mut field2">Quantas parcelas<input id="earlyCount" type="number" inputmode="numeric" min="1"></label>
+     <label class="mut field2">Valor pago, com o desconto<input id="earlyValue" inputmode="decimal" autocomplete="off" data-math></label>
+     <div class="mut" id="earlyInfo"></div>
+     <label class="mut field2">Sai de<select id="earlyAcc">${options(payers(), homeAccount())}</select></label>
+     <div class="btns" style="margin-top:12px"><button type="button" data-cardact="anticipate" class="primary">Antecipar</button></div>`, 'early');
+  earlyFill(true);
+}
+function earlyPick() {
+  const a = accounts.find(x => x.id === billView.card), group = parcelsAhead(a).find(g => g[0].series === $('earlyBuy').value) || [];
+  const count = Math.min(group.length, Math.max(1, parseInt($('earlyCount').value, 10) || group.length));
+  const list = group.slice(-count);
+  return { a, group, list, full: cents(list.reduce((n, e) => n + e.value, 0)) };
+}
+function earlyFill(reset) {
+  if (reset) $('earlyCount').value = '';
+  const { group, list, full } = earlyPick();
+  $('earlyCount').max = group.length;
+  if (reset) $('earlyCount').value = list.length;
+  $('earlyValue').inputMode = NUMPAD;
+  $('earlyValue').value = signed(full);
+  $('earlyInfo').textContent = `Valor das parcelas: ${money(full)}`;
+}
+function anticipate() {
+  const { a, list, full } = earlyPick(), value = cents(amountOf($('earlyValue').value)), from = $('earlyAcc').value;
+  if (value < list.length / 100 || value > full) return toast('Informe um valor até o total das parcelas.');
+  const before = list.map(e => ({ ...e })), total = Math.round(value * 100);
+  let left = total;
+  list.forEach((e, i) => {
+    const part = i === list.length - 1 ? left : Math.max(1, Math.round(total * e.value / full));
+    left -= part;
+    Object.assign(e, { memo: `Antecipada: valor original ${money(e.value)}`, value: part / 100, date: today(), updatedAt: Date.now() });
+  });
+  const item = payment(a, value, from);
+  entries.push(item);
+  save(); render();
+  showBill(a.id, billKey(a.card, today()));
+  toast(`${plural(list.length, 'parcela antecipada', 'parcelas antecipadas')}.${full > value ? ` Desconto de ${money(cents(full - value))}.` : ''}`, () => {
+    entries = entries.filter(e => e !== item).map(e => before.find(x => x.id === e.id) || e);
+    save(); render(); if ($('infoDlg').open) showBill(a.id);
+  });
+}
+function cardFields() {
+  const card = $('accCard').checked;
+  $('cardBox').hidden = !card;
+  $('accSumBox').hidden = card;
+  $('accMove').hidden = $('accAdjust').hidden = card;
+}
+$('accCard').addEventListener('change', cardFields);
+$('infoBody').addEventListener('click', ev => {
+  const step = ev.target.closest('[data-bill]'), act = ev.target.closest('[data-cardact]')?.dataset.cardact;
+  if (step) return showBill(billView.card, addMonths(billView.key + '-01', +step.dataset.bill).slice(0, 7));
+  if (act === 'add') addToBill();
+  else if (act === 'pay') openBillPay();
+  else if (act === 'fee') { $('billText').value = 'Juros '; $('billText').focus(); }
+  else if (act === 'early') showEarly();
+  else if (act === 'back') showBill(billView.card);
+  else if (act === 'anticipate') anticipate();
+  else if (act === 'edit') { $('infoDlg').close(); openAccount(billView.card); }
+});
+$('infoBody').addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.id === 'billText') { ev.preventDefault(); addToBill(); } });
+$('infoBody').addEventListener('input', ev => { if (ev.target.id === 'earlyCount' && ev.target.value) earlyFill(); });
+$('infoBody').addEventListener('change', ev => { if (ev.target.id === 'earlyBuy') earlyFill(true); });
+for (const type of ['click', 'keydown']) document.addEventListener(type, ev => {
+  const row = ev.target.closest?.('[data-billopen]');
+  if (!row || (type === 'keydown' && ev.key !== 'Enter')) return;
+  const [card, key] = row.dataset.billopen.split('|');
+  showBill(card, key);
+});
+
 /* ---------- desenho ---------- */
 let adjustAcc = '';
 const signed = value => value.toFixed(2).replace('.', ',');
@@ -1297,7 +1495,7 @@ function openAdjust(id = '') {
   adjustAcc = id;
   $('saldoTitle').textContent = id ? `Ajustar ${accName(id)}` : 'Ajustar saldo';
   $('saldoInput').value = signed(id ? balances()[id] : totals().balance);
-  const free = accounts.filter(a => !a.hold && mine(a.id));
+  const free = accounts.filter(a => !a.hold && !a.card && mine(a.id));
   $('saldoAccBox').hidden = !!id || free.length < 2;
   $('saldoAcc').innerHTML = options(id ? accounts : free, id || free[0]?.id);
   $('saldoDlg').showModal();
@@ -1330,7 +1528,7 @@ function render() {
     `<button type="button" data-card="${k}"><span class="mut">${label} ›</span><b class="${CLS[k]}">${money(t[k])}</b>${k === 'investment' && invest.length ? `<span class="mut">Carteira: ${money(applied(invest))}</span>` : ''}</button>`).join('');
   const held = balances();
   $('accounts').innerHTML = `<div class="row acchead"><b>Contas</b><button type="button" data-acc="" aria-label="Nova conta">${ui('plus')} Nova</button></div><div class="accs${accClass()}">` + accounts.filter(a => mine(a.id)).map(a =>
-    `<button type="button" data-acc="${esc(a.id)}"${a.hold ? ' class="held" title="Conta separada: não soma no saldo"' : ''}>${ico(faceOf(a))}<span class="grow"><span class="mut cut">${esc(a.name)}</span><b class="cut${held[a.id] < 0 ? ' out' : ''}">${money(held[a.id])}</b></span></button>`).join('') + '</div>';
+    a.card ? cardTile(a) : `<button type="button" data-acc="${esc(a.id)}"${a.hold ? ' class="held" title="Conta separada: não soma no saldo"' : ''}>${ico(faceOf(a))}<span class="grow"><span class="mut cut">${esc(a.name)}</span><b class="cut${held[a.id] < 0 ? ' out' : ''}">${money(held[a.id])}</b></span></button>`).join('') + '</div>';
   fitValues();
   renderWho();
   setupAccs();
@@ -1403,7 +1601,7 @@ function statusMark(e, tap) {
 }
 function itemHtml(e, actions, viewAcc) {
   const pending = isPending(e), late = pending && e.date < today();
-  const detail = e.transfer ? `${esc(accName(e.acc))} → ${esc(accName(e.to))}` : esc(e.category) + (accOf(e) !== accounts[0].id ? ` · ${esc(accName(e.acc))}` : '');
+  const detail = e.transfer ? `${esc(accName(e.acc))} → ${esc(accName(e.to))}` : esc(e.category) + (accOf(e) !== mainAcc() ? ` · ${esc(accName(e.acc))}` : '');
   const third = pending
     ? `<div class="third">${late ? '<span class="flag late">Atraso</span>' : ''}${e.paid ? `<span>pago ${money(e.paid)}</span>` : ''}</div>`
     : e.late ? `<div class="third"><span class="flag late">Efetivado com atraso</span></div>` : '';
@@ -1420,10 +1618,18 @@ const moreButton = '<button type="button" data-more aria-label="Opções" aria-e
 function renderList() {
   const f = listShow, order = listOrder, q = norm($('search').value).trim();
   const found = sorted([...monthEntries(), ...overdue()].filter(e =>
-    (f === 'all' || (f === 'future' ? isPending(e) : f === 'transfer' ? e.transfer : ofType(e, f))) && norm(e.description + ' ' + e.category).includes(q)));
+    (f === 'all' || (f === 'future' ? isPending(e) : f === 'transfer' ? e.transfer : ofType(e, f))) && norm(e.description + ' ' + e.category).includes(q)))
+    .filter(e => e.transfer || cardOf(e.acc)?.view !== 'bill');
+  if (f === 'all' || f === 'expense') {
+    for (const b of monthBills().filter(x => norm(x.description).includes(q))) {
+      const at = found.findIndex(e => e.date < b.date);
+      found.splice(at < 0 ? found.length : at, 0, b);
+    }
+  }
   if (order === 'old') found.reverse();
   else if (order !== 'new') found.sort((x, y) => x.description.localeCompare(y.description, 'pt-BR') * (order === 'az' ? 1 : -1));
   $('list').innerHTML = found.map(e => {
+    if (e.bill) return billRow(e);
     let row = itemHtml(e, moreButton + ui('left') + '</button>');
     if (isPending(e)) row = row.replace('<div class="item future"', '<div class="item future" tabindex="0" aria-label="Lançamento pendente. Deslize para a direita ou pressione Enter para efetivar."');
     return `<div class="swipe"${e.planned ? ' style="--w:110px"' : ''}>${isPending(e) ? `<div class="reveal" aria-hidden="true">${ui('check')} Efetivar hoje</div>` : ''}
@@ -1453,7 +1659,7 @@ function formRep() {
   return form.mode === 'rec' ? { kind: 'rec', freq: $('freq').value } : null;
 }
 // conta citada no texto; sem pista, a primeira
-const homeAccount = () => (accounts.find(a => mine(a.id) && !a.hold) || accounts.find(a => mine(a.id)) || accounts[0]).id;
+const homeAccount = () => (accounts.find(a => mine(a.id) && !a.hold && !a.card) || accounts.find(a => mine(a.id)) || accounts[0]).id;
 function guessAccount(desc) {
   const n = norm(desc);   // norm() já devolve o texto entre espaços
   const named = accounts.find(a => n.includes(norm(a.name)));
@@ -1720,6 +1926,7 @@ function renameCategory(index, value) {
 /* ---------- janelas ---------- */
 let infoMode = '';
 function openInfo(title, html, mode = '') {
+  hideCalc();
   infoMode = mode;
   $('infoDlg').classList.toggle('max', mode === 'analysis');
   $('infoDlg').classList.toggle('fit', mode === 'analysis');
@@ -1801,6 +2008,7 @@ function detailAction(act) {
 function showAccount(id) {
   const a = accounts.find(x => x.id === id);
   if (!a) return;
+  if (a.card) return showBill(id);
   accView = id;
   const list = sorted(entries.filter(e => !isPending(e) && (accOf(e) === id || (e.transfer && toOf(e) === id))));
   openInfo(a.name,
@@ -1810,6 +2018,8 @@ function showAccount(id) {
 }
 function openPay(e) {
   payId = e.id;
+  payBill = null;
+  $('payTitle').textContent = 'Pagar despesa';
   $('payInfo').textContent = `${e.description} · falta ${money(e.value)}${e.paid ? ` · já pago ${money(e.paid)}` : ''}`;
   $('payValue').value = signed(e.value);
   $('payAcc').innerHTML = options(accounts, accOf(e));
@@ -1819,6 +2029,7 @@ function openPay(e) {
 // pagamento total efetiva o lançamento; parcial cria o que foi pago e mantém o restante pendente
 function pay() {
   const e = entries.find(x => x.id === payId), value = Math.round(amountOf($('payValue').value) * 100) / 100, acc = $('payAcc').value;
+  if (payBill) return payCard(value, acc);
   if (!e || !isPending(e)) return $('payDlg').close();
   if (!value) return toast('Informe o valor.');
   if (value > e.value) return toast('O valor é maior que o que falta pagar.');
@@ -1848,8 +2059,8 @@ $('infoBody').addEventListener('click', ev => {
 $('infoBody').addEventListener('change', ev => { if (ev.target.id === 'detailMemo') saveMemo(); });
 $('infoDlg').addEventListener('cancel', saveMemo);
 $('payDlg').addEventListener('click', ev => {
-  const frac = ev.target.closest('[data-frac]'), e = entries.find(x => x.id === payId);
-  if (frac && e) $('payValue').value = signed(Math.round(e.value * frac.dataset.frac * 100) / 100);
+  const frac = ev.target.closest('[data-frac]'), total = payBill ? payBill.max : entries.find(x => x.id === payId)?.value;
+  if (frac && total) $('payValue').value = signed(Math.round(total * frac.dataset.frac * 100) / 100);
   if (ev.target.closest('#payBtn')) pay();
 });
 
@@ -1954,7 +2165,7 @@ function figures(w) {
   const map = balances(), own_ = accounts.filter(a => whoOf(a.id) === w), t = totals();
   only = '';
   const add = list => Math.round(list.reduce((n, a) => n + map[a.id], 0) * 100) / 100 || 0;
-  return { cash: add(own_.filter(a => !a.hold)), held: add(own_.filter(a => a.hold)), income: t.income, expense: t.expense };
+  return { cash: add(own_.filter(a => !a.hold && !a.card)), held: add(own_.filter(a => a.hold)), income: t.income, expense: t.expense };
 }
 function couplePage() {
   const toggle = (id, on, title, text) => `<label class="li"><span class="grow">${title}<span class="mut">${text}</span></span><input type="checkbox" role="switch" id="${id}" ${on ? 'checked' : ''}></label>`;
@@ -2041,6 +2252,7 @@ $('photoFile').addEventListener('change', ev => { readPhoto(ev.target.files[0]);
 
 /* ---------- aviso de contas vencendo ---------- */
 const dueList = () => entries.filter(e => shown(e) && e.type === 'expense' && !e.transfer && isPending(e) && e.date <= addDays(today(), settings.remind))
+.concat(cardBills().filter(b => b.open > 0 && b.date <= addDays(today(), settings.remind)).map(b => ({ ...b, value: b.open })))
   .sort((a, b) => a.date.localeCompare(b.date));
 function dueDay(date) {
   const now = today();
@@ -2054,7 +2266,7 @@ function renderDue() {
   $('due').classList.toggle('late', !!late);
   $('due').innerHTML = `${ui('alert')}<span class="grow"><b class="cut">${plural(list.length, 'conta vencendo', 'contas vencendo')} · ${money(list.reduce((n, e) => n + e.value, 0))}</b><span class="mut cut">${late ? `${plural(late, 'atrasada', 'atrasadas')} · ` : ''}${esc(next.description)}: ${dueDay(next.date)}</span></span>${ui('right')}`;
 }
-const showDue = () => openInfo('Contas a vencer', dueList().map(e => itemHtml(e, '')).join('') || '<div class="empty">Nenhuma conta vencendo.</div>', 'card');
+const showDue = () => openInfo('Contas a vencer', dueList().map(e => e.bill ? billRow(e) : itemHtml(e, '')).join('') || '<div class="empty">Nenhuma conta vencendo.</div>', 'card');
 // lembrete na agenda do aparelho: toca mesmo com o app fechado
 function remindFile(e) {
   const text = v => String(v).replace(/[\\;,]/g, '\\$&').replace(/\n/g, '\\n'), day = d => d.replace(/-/g, '');
@@ -2073,7 +2285,7 @@ function budget() {
   const balance = freeBalance(entries.filter(e => !isPending(e)));
   const ahead = entries.filter(e => isPending(e) && e.date <= end && shown(e));
   const incoming = freeBalance(ahead.filter(e => e.type === 'income' && !e.transfer));
-  const bills = cents(incoming - freeBalance(ahead));
+  const bills = cents(incoming - freeBalance(ahead) + billDebt(end));
   // o que já foi investido ou separado neste mês conta para a meta
   const held = new Set(accounts.filter(a => a.hold).map(a => a.id));
   const saved = entries.filter(e => e.date.startsWith(month) && shown(e)).reduce((n, e) => n + (e.transfer ? e.value * (held.has(toOf(e)) - held.has(accOf(e))) : e.type === 'investment' ? e.value : 0), 0);
@@ -2523,13 +2735,17 @@ function moveCard(ev) {
   follow(ev.clientX, ev.clientY);
 }
 // troca só os lugares das contas visíveis; lançamentos sem conta gravada ficam presos à principal atual
-function reorderAccounts(ids) {
-  if (ids.every((id, i) => accounts.filter(a => ids.includes(a.id))[i].id === id)) return;
-  const main = accounts[0].id;
+// antes de a conta principal mudar, o que não dizia a conta passa a dizer
+function pinAccounts() {
+  const main = mainAcc();
   for (const e of [...entries, ...backup, ...Object.values(series).map(x => x.tpl)]) {
     if (!hasAccount(e.acc)) e.acc = main;
     if (e.transfer && !hasAccount(e.to)) e.to = main;
   }
+}
+function reorderAccounts(ids) {
+  if (ids.every((id, i) => accounts.filter(a => ids.includes(a.id))[i].id === id)) return;
+  pinAccounts();
   const next = ids.map(id => accounts.find(a => a.id === id));
   accounts = accounts.map(a => ids.includes(a.id) ? next.shift() : a);
   save();
@@ -2661,7 +2877,7 @@ function editInline(el) {
 }
 $('list').addEventListener('click', ev => {
   const item = ev.target.closest('.item');
-  if (!item || ev.target.closest('input')) return;
+  if (!item?.dataset.id || ev.target.closest('input')) return;
   const button = ev.target.closest('button'), row = item.closest('.swipe');
   if (button) return;
   if (row.classList.contains('open')) return slide(row, false);
@@ -2948,7 +3164,8 @@ const amountOf = text => { const v = calc(text); return v > 0 ? v : 0; };
 // mini calculadora: aparece ao editar um valor; no toque ela substitui o teclado do aparelho
 let mathField = null;
 const NUMPAD = matchMedia('(pointer:coarse)').matches ? 'none' : 'decimal';
-function hideCalc() { mathField = null; $('calc').hidden = true; }
+// volta para o corpo da página, para não sumir quando a janela é redesenhada
+function hideCalc() { mathField = null; $('calc').hidden = true; document.body.append($('calc')); }
 function calcPreview() {
   const text = mathField?.value || '', v = calc(text);
   $('calcOut').textContent = /[+*\/×÷()x]|.[-−]/i.test(text) && Number.isFinite(v) ? `= ${money(v)}` : '';
@@ -2956,8 +3173,12 @@ function calcPreview() {
 }
 function showCalc(field) {
   mathField = field;
-  (field.closest('dialog') || document.body).append($('calc'));
-  $('calc').hidden = false;
+  // campo em linha própria numa janela: a calculadora entra logo abaixo e não cobre os botões; no meio do texto, flutua
+  const flow = !!field.closest('dialog') && !field.matches('#fieldInput, #inline, .lv'), pad = $('calc');
+  pad.classList.toggle('flow', flow);
+  if (flow) (field.closest('.opts2, label') || field).after(pad);
+  else (field.closest('dialog') || document.body).append(pad);
+  pad.hidden = false;
   calcPreview();
 }
 // logo abaixo do campo; sem espaço, acima; em tela baixa, ao lado
@@ -2965,6 +3186,7 @@ function placeCalc() {
   const f = mathField, pad = $('calc');
   if (!f) return;
   if (!f.isConnected) return hideCalc();
+  if (pad.classList.contains('flow')) return;
   const r = f.getBoundingClientRect(), w = pad.offsetWidth, h = pad.offsetHeight, vv = window.visualViewport;
   const low = vv ? vv.offsetTop + vv.height : innerHeight, fit = (n, max) => Math.max(8, Math.min(n, max - 8));
   let top = r.bottom + 6, left = fit(r.left, innerWidth - w);
@@ -2994,11 +3216,21 @@ document.addEventListener('focusin', ev => {
   else if (ev.target.matches('input, textarea, select, [contenteditable]')) hideCalc();
 });
 document.addEventListener('focusout', ev => {
-  if (ev.target === mathField) setTimeout(() => { if (mathField && document.activeElement !== mathField) hideCalc(); }, 0);
+  if (ev.target === mathField && !$('calc').classList.contains('flow')) setTimeout(() => { if (mathField && document.activeElement !== mathField) hideCalc(); }, 0);
 });
-// toque fora fecha; tocar de novo no campo reabre
-document.addEventListener('pointerdown', ev => { if (mathField && ev.target !== mathField && !ev.target.closest('#calc')) hideCalc(); }, true);
-document.addEventListener('click', ev => { if (ev.target.matches('[data-math]') && ev.target !== mathField) showCalc(ev.target); });
+// toque fora fecha; tocar de novo no campo reabre. Dentro do fluxo, fecha só depois do clique, para o botão não fugir
+const offPad = ev => mathField && ev.target !== mathField && !ev.target.closest('#calc');
+let closeOnClick = false;
+document.addEventListener('pointerdown', ev => {
+  const out = offPad(ev), flow = $('calc').classList.contains('flow');
+  closeOnClick = out && flow;
+  if (out && !flow) hideCalc();
+}, true);
+document.addEventListener('click', ev => {
+  if (ev.target.matches('[data-math]')) { if (ev.target !== mathField) showCalc(ev.target); }
+  else if (closeOnClick && offPad(ev)) hideCalc();
+  closeOnClick = false;
+});
 for (const type of ['scroll', 'resize']) window.addEventListener(type, placeCalc, true);
 window.visualViewport?.addEventListener('resize', placeCalc);
 document.addEventListener('input', ev => { if (ev.target === mathField) calcPreview(); });

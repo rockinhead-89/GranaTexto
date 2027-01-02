@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-a0fIryy2ds6oUqHw9QVbW0d1y54moKtKTz532r/F+4g='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-dbbA0TuhHLQOxP7Mr7Y5flWeiOYkk/MqJh70OMwZrqg='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>GranaTexto</title>
@@ -607,6 +607,7 @@ html.locked body>*:not(#lock){display:none!important}
   <div class="chips"><button type="button" data-frac="1">Valor total</button><button type="button" data-frac="0.5">Metade</button></div>
   <input id="payValue" inputmode="decimal" autocomplete="off" aria-label="Valor a pagar" placeholder="Quanto vai pagar?" data-math style="width:100%">
   <label class="mut field2">Sai de<select id="payAcc"></select></label>
+  <label class="mut field2" id="payDateBox">Data do pagamento<input type="date" id="payDate"></label>
   <div class="actions"><button type="button" id="payBtn" class="primary">Pagar</button></div>
 </dialog>
 <dialog id="invDlg" aria-labelledby="invTitle">
@@ -1338,17 +1339,21 @@ function billsOf(a) {
     if (totals[key] < 0) money_ -= totals[key];
     const total = Math.max(0, totals[key]), paid = cents(Math.max(0, Math.min(money_, total)));
     money_ -= paid;
-    return { bill: true, card: a.id, key, id: `${a.id}|${key}`, description: `Fatura ${a.name}`, date: dueDate(a.card, key), total, paid, open: cents(total - paid), value: total };
+    return { bill: true, card: a.id, key, id: `${a.id}|${key}`, description: `${paid && paid < total ? 'Saldo devedor' : 'Fatura'} ${a.name}`, date: dueDate(a.card, key), total, paid, open: cents(total - paid), value: total };
   });
 }
 const cardBills = () => accounts.filter(a => a.card && mine(a.id)).flatMap(billsOf);
-const monthBills = () => cardBills().filter(b => cardOf(b.card).view === 'bill' && b.total && b.date.startsWith(monthKey()));
+// no histórico: a fatura única de cada mês e o saldo devedor da fatura paga em parte, que também aparece no mês atual
+const monthBills = () => cardBills().filter(b => {
+  const partial = b.paid && b.open;
+  return b.total && (partial || cardOf(b.card).view === 'bill') && (b.date.startsWith(monthKey()) || (partial && monthKey() === today().slice(0, 7)));
+});
 const billDebt = (until, from = '') => cents(cardBills().filter(b => b.date <= until && b.date >= from).reduce((n, b) => n + b.open, 0));
 const monthName = key => `${MONTHS[+key.slice(5) - 1]}/${key.slice(0, 4)}`;
 const billState = b => !b.total ? '' : !b.open ? 'Paga' : b.date < today() ? 'Em atraso' : b.paid ? 'Paga em parte' : 'A pagar';
 function billRow(b, actions = '') {
   const a = accounts.find(x => x.id === b.card);
-  return `<div class="item" data-billopen="${esc(b.id)}" role="button" tabindex="0">${ico(faceOf(a))}<div class="grow"><div class="title"><span class="cut">${esc(b.description)}</span></div><div class="mut cut">Vence ${brDate(b.date)} · ${billState(b)}</div></div><span class="val out">-${money(b.open || b.total)}</span>${actions}</div>`;
+  return `<div class="item" data-billopen="${esc(b.id)}" role="button" tabindex="0">${ico(faceOf(a))}<div class="grow"><div class="title"><span class="cut">${esc(b.description)}</span></div><div class="mut cut">Vence ${b.paid && b.open ? `${brDate(b.date).slice(0, 5)} · Pago ${money(b.paid)}` : `${brDate(b.date)} · ${billState(b)}`}</div></div><span class="val out">-${money(b.open || b.total)}</span>${actions}</div>`;
 }
 // no card da conta: o que falta pagar até a fatura que está aberta
 function cardTile(a) {
@@ -1441,19 +1446,23 @@ function openBillPay() {
   $('payInfo').textContent = `${a.name} · falta ${money(payBill.max)}`;
   $('payValue').value = signed(payBill.max);
   $('payAcc').innerHTML = options(payers(), homeAccount());
+  $('payDateBox').hidden = false;
+  $('payDate').max = $('payDate').value = today();
   $('payDlg').showModal();
   $('payValue').select();
 }
-const payment = (a, value, from) => clean({ description: `Pagamento fatura ${a.name}`, value, date: today(), category: 'Transferência', icon: '🔁', type: 'expense', transfer: true, acc: from, to: a.id });
+const payment = (a, value, from, date = today(), partial) => clean({ description: `${partial ? 'Pago parcial' : 'Pagamento fatura'} ${a.name}`, value, date, category: 'Transferência', icon: '🔁', type: 'expense', transfer: true, acc: from, to: a.id });
 function payCard(value, from) {
   const a = accounts.find(x => x.id === payBill.card);
   if (!value) return toast('Informe o valor.');
   if (value > payBill.max) return toast('O valor é maior que o que falta pagar.');
-  const item = payment(a, value, from);
+  const date = $('payDate').value, rest = cents(payBill.max - value);
+  if (!date || date > today()) return toast('Informe a data em que pagou.');
+  const item = payment(a, value, from, date, rest);
   entries.push(item);
   $('payDlg').close();
   save(); render();
-  toast(`Pago ${money(value)}.`, () => { entries = entries.filter(e => e !== item); save(); render(); });
+  toast(`Pago ${money(value)}.${rest ? ` Saldo devedor: ${money(rest)}.` : ''}`, () => { entries = entries.filter(e => e !== item); save(); render(); });
 }
 // antecipação: escolhe a compra, quantas parcelas (as últimas) e quanto foi pago
 function showEarly() {
@@ -1700,7 +1709,7 @@ function renderList() {
   if (order === 'old') found.reverse();
   else if (order !== 'new') found.sort((x, y) => x.description.localeCompare(y.description, 'pt-BR') * (order === 'az' ? 1 : -1));
   $('list').innerHTML = found.map(e => {
-    if (e.bill) return `<div class="swipe"><div class="opts"><button type="button" class="act-del" data-billdel="${esc(e.id)}" title="Excluir fatura" aria-label="Excluir fatura">${ui('trash')}</button></div>${billRow(e, moreButton)}</div>`;
+    if (e.bill) return cardOf(e.card).view !== 'bill' ? billRow(e) : `<div class="swipe"><div class="opts"><button type="button" class="act-del" data-billdel="${esc(e.id)}" title="Excluir fatura" aria-label="Excluir fatura">${ui('trash')}</button></div>${billRow(e, moreButton)}</div>`;
     let row = itemHtml(e, moreButton);
     if (isPending(e)) row = row.replace('<div class="item future"', '<div class="item future" tabindex="0" aria-label="Lançamento pendente. Deslize para a direita ou pressione Enter para efetivar."');
     return `<div class="swipe"${e.planned ? ' style="--w:110px"' : ''}>${isPending(e) ? `<div class="reveal" aria-hidden="true">${ui('check')} Efetivar hoje</div>` : ''}
@@ -2090,6 +2099,7 @@ function showAccount(id) {
 function openPay(e) {
   payId = e.id;
   payBill = null;
+  $('payDateBox').hidden = true;
   $('payTitle').textContent = 'Pagar despesa';
   $('payInfo').textContent = `${e.description} · falta ${money(e.value)}${e.paid ? ` · já pago ${money(e.paid)}` : ''}`;
   $('payValue').value = signed(e.value);

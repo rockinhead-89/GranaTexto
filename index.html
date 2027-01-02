@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-dbbA0TuhHLQOxP7Mr7Y5flWeiOYkk/MqJh70OMwZrqg='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-r+Gj97qFQ0+JDUQsPXGmpImFij7esU3X0KQDpaYXlm4='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>GranaTexto</title>
@@ -94,7 +94,7 @@ html,body{overscroll-behavior-y:contain}
 #chartBtn{display:block;width:100%;margin-top:16px;padding:14px;border-radius:16px;text-align:left}
 .side{display:flex;align-items:center;gap:14px;margin-top:10px}.side .pie{width:clamp(112px,38%,190px);margin:0;flex:none}
 .minis{display:grid;gap:8px;flex:1;min-width:0}.mini{display:grid;grid-template-columns:9px 1fr auto;align-items:center;column-gap:7px}.mini i{width:9px;height:9px;border-radius:3px}.mini b{grid-column:2/4;font-variant-numeric:tabular-nums}
-#infoDlg.max{width:min(720px,calc(100% - 16px));max-width:none;height:94vh;max-height:94vh}#infoDlg.max .pie{max-width:440px}
+#infoDlg.max{width:min(560px,calc(100% - 16px));max-width:none}
 #alert{background:#451a03;color:#fde68a;padding:10px 16px;text-align:center;font-size:13px}
 #tutorialDlg ol{padding-left:20px;margin-bottom:0}#tutorialDlg li{margin-top:6px}
 button,summary,select{touch-action:manipulation}
@@ -107,13 +107,13 @@ button,summary,select{touch-action:manipulation}
 .emojis .ic{width:26px;height:26px}
 /* barra flutuante de atalhos */
 #bar{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:4;display:flex;align-items:stretch;gap:10px;width:min(440px,calc(100% - 20px));animation:fadeIn .45s ease .65s backwards}
-.tabs{flex:1;min-width:0;display:flex;align-items:center;gap:2px;padding:6px 8px;background:var(--card);border:1px solid var(--line);border-radius:28px;box-shadow:0 10px 30px #0006}
+.tabs{flex:1;min-width:0;display:flex;align-items:center;gap:2px;padding:3px 8px;background:var(--card);border:1px solid var(--line);border-radius:28px;box-shadow:0 10px 30px #0006}
 #bar button span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-#bar button{position:relative;flex:1;min-width:0;display:grid;justify-items:center;gap:1px;border:0;background:none;color:var(--mut);padding:9px 0;font-size:11px}
+#bar button{position:relative;flex:1;min-width:0;display:grid;justify-items:center;gap:1px;border:0;background:none;color:var(--mut);padding:7px 0;font-size:11px}
 #bar button .ic{width:44px;height:26px;padding:2px 0;transition:color .2s,scale .2s}
 #bar button.on{color:var(--in);font-weight:700}#bar button.on .ic{scale:1.15;stroke-width:2.300}.notes #bar button.on{color:var(--note)}
 body:has(#infoDlg.overbar[open]) #bar .tabs button{color:var(--mut)}body:has(#infoDlg.overbar[open]) #bar .tabs #navChart{color:var(--in)}body:has(#infoDlg.overbar[open]) #bar .tabs button .ic{scale:1;stroke-width:1.800}body:has(#infoDlg.overbar[open]) #bar #navChart .ic{scale:1.15;stroke-width:2.300}
-#bar #fab{flex:none;align-self:center;width:58px;height:58px;padding:0;overflow:hidden;border:2px solid var(--in);border-radius:50%;display:grid;place-items:center;background:var(--card);color:var(--mut);box-shadow:0 10px 30px #0006}
+#bar #fab{flex:none;align-self:center;width:50px;height:50px;padding:0;overflow:hidden;border:2px solid var(--in);border-radius:50%;display:grid;place-items:center;background:var(--card);color:var(--mut);box-shadow:0 10px 30px #0006}
 #bar #fab .ic{width:28px;height:28px;padding:0;border-radius:0}
 .notes #bar #fab{border-color:var(--note)}
 .noted .primary{background:var(--note);border-color:var(--note);color:var(--on-note)}
@@ -204,7 +204,7 @@ dialog .actions button:only-child{width:100%;min-height:44px}
 #accounts{margin-top:16px}.acchead b{font-size:15px}
 .acchead button{display:flex;align-items:center;gap:4px;padding:5px 12px;border-radius:99px;font-size:12px}.acchead .ic{width:14px;height:14px}
 .acctabs{display:flex;align-items:center;gap:8px}.acctabs i{color:var(--line);font-style:normal}.acchead .acctabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--mut);padding:3px 1px;font-size:15px;font-weight:700}.acchead .acctabs button[aria-pressed=true]{color:var(--txt);border-bottom-color:var(--in)}.noacc{padding:18px 0;font-size:13px}
-.accstack{display:grid;grid-template-columns:minmax(0,1fr)}.accstack>*{grid-area:1/1;min-width:0}.accstack>.off{visibility:hidden}
+.accstack{display:grid;grid-template-columns:minmax(0,1fr)}.accstack>:not(.flow){touch-action:pan-y pinch-zoom}.accstack>*{grid-area:1/1;min-width:0}.accstack>.off{visibility:hidden}
 .accs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:8px 0 0}
 .accs button{display:flex;align-items:center;gap:10px;text-align:left;height:62px;padding:0 12px;min-width:0;border-radius:14px}
 .accs button::after{content:"›";color:var(--mut);font-size:18px}
@@ -225,13 +225,13 @@ main{max-width:1800px;padding-left:max(16px,env(safe-area-inset-left,0px));paddi
 }
 /* na horizontal: meses no cabeçalho e barra vertical à direita */
 @media (orientation:landscape) and (min-width:560px){
-main{position:relative;padding-top:10px;padding-bottom:16px;padding-right:calc(92px + env(safe-area-inset-right,0px))}
+main{position:relative;padding-top:10px;padding-bottom:16px;padding-right:calc(76px + env(safe-area-inset-right,0px))}
 header{min-height:40px}
-#months{position:absolute;top:12px;left:calc(50% - 38px);transform:translateX(-50%);margin:0;white-space:nowrap}
+#months{position:absolute;top:12px;left:calc(50% - 30px);transform:translateX(-50%);margin:0;white-space:nowrap}
 #money{margin-top:10px}
-#bar{left:auto;right:calc(max(0px,(100% - 1800px) / 2) + 10px + env(safe-area-inset-right,0px));top:50%;bottom:auto;transform:translateY(-50%);flex-direction:column;width:72px;gap:10px}
-.tabs{flex:none;flex-direction:column;gap:4px;padding:8px 6px}
-#bar button{flex:none;width:100%;padding:8px 0}#bar #fab{width:56px;height:56px}
+#bar{left:auto;right:calc(max(0px,(100% - 1800px) / 2) + 10px + env(safe-area-inset-right,0px));top:50%;bottom:auto;transform:translateY(-50%);flex-direction:column;width:56px;gap:12px}
+.tabs{flex:none;flex-direction:column;gap:14px;padding:14px 3px}
+#bar button{flex:none;width:100%;padding:11px 0}#bar #fab{width:50px;height:50px}
 #toast{bottom:14px}
 .kb main{padding-bottom:var(--kbh)}
 }
@@ -250,7 +250,7 @@ main{display:flex;flex-direction:column;height:100vh;height:100dvh;padding-botto
 @media (orientation:landscape) and (min-width:560px) and (max-height:480px){
 #noteList[data-view=tiles]{grid-auto-rows:104px}.tile .excerpt{-webkit-line-clamp:3}.hero>b{font-size:26px}#sum{margin-top:6px}#sum [data-card]{padding:4px 2px}
 .accs button{height:46px}#accounts,#histHead,#chartBtn{margin-top:10px}
-#bar{gap:6px}.tabs{gap:0;padding:6px}#bar button{padding:4px 0}#bar #fab{width:46px;height:46px}
+#bar{gap:8px;width:52px}.tabs{gap:4px;padding:8px 2px}#bar button{padding:6px 0}#bar #fab{width:46px;height:46px}
 }
 /* card do saldo: título fora, valor com previsões ao lado, resumo e quanto posso gastar (em pé e deitado) */
 #resumo{position:relative;display:flex;flex-direction:column;justify-content:space-evenly;min-width:0;margin-top:36px;padding:0 12px;background:var(--card);border:1px solid var(--line);border-radius:14px}
@@ -325,23 +325,22 @@ main{display:flex;flex-direction:column;height:100vh;height:100dvh;padding-botto
 .totals{margin-top:8px;display:grid;gap:2px;justify-items:end;font-size:13px;font-variant-numeric:tabular-nums}
 .totals .row{gap:12px}.totals .real b{color:var(--in)}
 #sendBtn{width:100%;margin-top:8px;border-color:var(--note);color:var(--note);font-weight:700}#sendBtn:disabled{opacity:.5;cursor:default}
-/* análise: tudo cabe na janela, sem rolagem */
-#infoDlg.fit.overbar{position:fixed;z-index:3;inset:calc(8px + env(safe-area-inset-top,0px)) var(--r,0px) auto 0;margin:0 auto;height:calc(100% - var(--b,0px) - 16px - env(safe-area-inset-top,0px));max-height:none;box-shadow:0 0 0 100vmax #000a}
-#infoDlg.fit{height:94vh;height:94dvh;max-height:94vh;max-height:94dvh;overflow:hidden}
+/* análise: a janela tem a altura do conteúdo, o gráfico usa a largura e o que não couber rola */
+#infoDlg.fit{height:fit-content;max-height:94vh;max-height:94dvh;overflow:hidden}
+#infoDlg.fit.overbar{position:fixed;z-index:3;inset:calc(8px + env(safe-area-inset-top,0px)) var(--r,0px) auto 0;margin:0 auto;max-height:calc(100% - var(--b,0px) - 16px - env(safe-area-inset-top,0px));box-shadow:0 0 0 100vmax #000a}
 #infoDlg.fit[open]{display:flex;flex-direction:column}
 #infoDlg.fit>.row{flex:none}
-#infoDlg.fit #infoBody{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;overflow:hidden}
-#infoDlg.fit .modes{flex:none}
-#infoDlg.fit #pieBox{flex:1 1 0;min-height:96px}
-#infoDlg.fit .pie{width:100%;height:100%;max-width:none}
-#infoDlg.fit .rest{flex:none}#infoDlg.fit .rest h3{margin:6px 0 2px!important}
+#infoDlg.fit #infoBody{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#infoDlg.fit .pie{width:100%;max-width:min(420px,56vh);height:auto;margin:10px auto}
+#infoDlg.fit .rest h3{margin:6px 0 2px!important}
 .legends{display:grid}.legends .legend{padding:4px 8px}
 .legends.two{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:4px}
 .legends.two .legend{display:grid;grid-template-columns:9px minmax(0,1fr) auto;column-gap:6px;row-gap:0;padding:3px 6px}
 .legends.two .legend b{grid-column:2/4}
 @media (orientation:landscape) and (max-height:600px){
-#infoDlg.fit #infoBody{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(0,1fr);column-gap:14px}
-#infoDlg.fit .modes{grid-column:1/-1}#infoDlg.fit .rest{min-height:0;align-self:stretch}
+#infoDlg.max{width:min(720px,calc(100% - 16px))}
+#infoDlg.fit #infoBody{display:grid;grid-template-columns:1fr 1fr;column-gap:14px;align-items:start}
+#infoDlg.fit .modes{grid-column:1/-1}#infoDlg.fit #pieBox{position:sticky;top:0}#infoDlg.fit .pie{max-width:min(100%,calc(100vh - 150px));margin:4px auto}
 }
 /* porcentagens na mesma linha de base do texto */
 .mini,.legend,.legends.two .legend,.rest .row{align-items:baseline}.mini i,.legend i{align-self:center}
@@ -360,11 +359,7 @@ main{display:flex;flex-direction:column;height:100vh;height:100dvh;padding-botto
 @media (orientation:landscape) and (min-width:900px) and (min-height:560px){
 dialog,#infoDlg.max{width:clamp(400px,33.333vw,560px);max-height:calc(100dvh - 24px);margin:12px auto auto}
 #infoDlg.max{height:fit-content}
-#infoDlg.fit:not(.full){height:fit-content;max-height:calc(100dvh - 24px);overflow:auto}
-#infoDlg.fit:not(.full)[open]{display:block}
-#infoDlg.fit:not(.full) #infoBody{display:block;overflow:visible}
-#infoDlg.fit:not(.full) #pieBox{min-height:0}
-#infoDlg.fit:not(.full) .pie{height:auto;max-width:300px;margin:0 auto}
+#infoDlg.fit:not(.full){max-height:calc(100dvh - 24px)}
 }
 #entryDlg.full,#noteDlg.full,#infoDlg.full{width:calc(100% - 16px);max-width:none;height:calc(100vh - 16px);height:calc(100dvh - 16px);max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);margin:auto}
 /* lançamento: em pé, uma coluna; deitado, os detalhes aparecem ao lado da digitação */
@@ -1665,6 +1660,38 @@ function setupAccs() {
   requestAnimationFrame(() => fadeAccs(box));
 }
 for (const media of [NARROW, SIDE, BROAD]) media.addEventListener('change', () => render());
+// continuar rolando além do fim troca de aba: para a esquerda vai aos cartões, para a direita volta às contas
+const accBox = () => $('accounts').querySelector('.accs.flow:not(.off)');
+const atEdge = (box, dir) => !box || (dir > 0 ? box.scrollLeft >= box.scrollWidth - box.clientWidth - 2 : box.scrollLeft <= 2);
+function turnTab(dir) {
+  const next = dir > 0 ? 'card' : 'money';
+  if (next === accTab) return false;
+  accTab = next;
+  accScroll = dir > 0 ? 0 : 1e6;   // voltando, mostra o fim da lista
+  render();
+  if (!calm.matches) $('accounts').querySelector('.accstack>:not(.off)').animate?.([{ transform: `translateX(${dir * 28}px)`, opacity: 0 }, {}], 200);
+  return true;
+}
+let accSwipe = null, turned = 0;
+$('accounts').addEventListener('touchstart', ev => {
+  const t = ev.touches[0], box = accBox();
+  accSwipe = ev.touches.length === 1 && ev.target.closest('.accstack') ? { x: t.clientX, y: t.clientY, left: atEdge(box, -1), right: atEdge(box, 1) } : null;
+}, { passive: true });
+$('accounts').addEventListener('touchend', ev => {
+  const from = accSwipe;
+  accSwipe = null;
+  if (!from || held) return;   // segurando um card para mudar de lugar não troca
+  const t = ev.changedTouches[0], dx = t.clientX - from.x, dy = t.clientY - from.y;
+  if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+  if (dx < 0 ? from.right : from.left) turnTab(dx < 0 ? 1 : -1);
+});
+$('accounts').addEventListener('wheel', ev => {
+  const box = accBox(), delta = Math.abs(ev.deltaX) > Math.abs(ev.deltaY) ? ev.deltaX : box ? ev.deltaY : 0, dir = Math.sign(delta);
+  if (ev.defaultPrevented || !dir || !atEdge(box, dir)) return;
+  // um gesto longo no touchpad troca uma vez só
+  const busy = ev.timeStamp - turned < 500;
+  if (busy || turnTab(dir)) { turned = ev.timeStamp; ev.preventDefault(); }
+}, { passive: false });
 
 // card de tamanho fixo: valor grande diminui a letra em vez de ser cortado
 function fitValues() {
@@ -2027,7 +2054,7 @@ function clearBar() {
   $('infoDlg').style.setProperty('--r', side ? `${Math.round(window.innerWidth - r.left)}px` : '0px');
 }
 const overOpen = () => $('infoDlg').open && $('infoDlg').classList.contains('overbar');
-window.addEventListener('resize', () => { if (overOpen()) { clearBar(); fitAnalysis(); } });
+window.addEventListener('resize', () => { if (overOpen()) clearBar(); });
 $('infoDlg').addEventListener('close', () => { if (!overOpen()) document.querySelector('main').inert = false; });
 // tocar fora, na barra ou Esc fecha a análise
 document.addEventListener('click', ev => {
@@ -2231,7 +2258,7 @@ function setScope(w) {
 let swipeFrom = null;
 $('summary').addEventListener('touchstart', ev => {
   const t = ev.touches[0];
-  swipeFrom = split() && !ev.target.closest('.accs.flow') ? { x: t.clientX, y: t.clientY } : null;
+  swipeFrom = split() && !ev.target.closest('.accstack') ? { x: t.clientX, y: t.clientY } : null;
 }, { passive: true });
 $('summary').addEventListener('touchend', ev => {
   if (!swipeFrom) return;
@@ -2442,7 +2469,7 @@ for (const id of ['entryDlg', 'noteDlg', 'infoDlg']) {
   box.className = 'head-btns'; b.type = 'button'; b.dataset.full = '';
   close.before(box); box.append(b, close);
   setFull(dlg, false);
-  b.addEventListener('click', () => { setFull(dlg, !dlg.classList.contains('full')); fitAnalysis(); });
+  b.addEventListener('click', () => { setFull(dlg, !dlg.classList.contains('full')); });
   dlg.addEventListener('close', () => { if (!dlg.open) setFull(dlg, false); });
 }
 
@@ -2517,7 +2544,7 @@ function chartData() {
 }
 // anel plano: segmentos arredondados; a fatia tocada gira até a linha indicativa
 function slicesOf() {
-  const R = 80, min = 20 / R;                       // arco mínimo para a fatia continuar tocável
+  const R = 80, min = 28 / R;                       // arco mínimo para a fatia continuar tocável
   const sizes = chart.data.map(s => Math.max(min, s.value / chart.total * Math.PI * 2));
   const scale = Math.PI * 2 / sizes.reduce((a, b) => a + b, 0);
   let angle = -90;
@@ -2528,11 +2555,11 @@ function slicesOf() {
     return slice;
   });
 }
-const targetRot = () => chart.sel < 0 ? 0 : -45 - slicesOf()[chart.sel].mid;
-function pieSvg(grow = 1, rot = chart.rot, hint = 'Toque numa cor para detalhar') {
+const targetRot = () => chart.sel < 0 ? 0 : -90 - slicesOf()[chart.sel].mid;
+function pieSvg(grow = 1, rot = chart.rot, hint = 'Toque numa cor') {
   const R = 80, C = 2 * Math.PI * R, slices = slicesOf(), s = slices[chart.sel];
   const arcs = slices.map(x => {
-    const on = x.i === chart.sel, width = on ? 20 : 13;
+    const on = x.i === chart.sel, width = on ? 28 : 21;
     const full = slices.length === 1 && grow === 1;
     const len = Math.max(.01, x.sweep / 360 * C * grow - width - 5);   // desconta as pontas e o respiro
     const from = -90 + (x.start + 90) * grow + rot + (width + 5) / 2 / C * 360;
@@ -2540,19 +2567,13 @@ function pieSvg(grow = 1, rot = chart.rot, hint = 'Toque numa cor para detalhar'
       ${full ? '' : `stroke-dasharray="${len} ${C}" transform="rotate(${from} 160 162)"`} opacity="${s && !on ? .28 : 1}" ${on ? `style="filter:drop-shadow(0 0 7px ${x.color}88)"` : ''}/>`;
   }).join('');
   const label = chart.mode === 'compare' ? 'Movimentado' : TYPES[chart.mode];
-  const center = `<g text-anchor="middle" pointer-events="none">
-    <text x="160" y="152" fill="var(--mut)" font-size="11" letter-spacing=".5">${s ? 'DO TOTAL' : label.toUpperCase()}</text>
-    <text x="160" y="178" fill="var(--txt)" font-size="${s ? 24 : 19}" font-weight="700">${s ? percent(s.value / chart.total * 100) + '%' : money(chart.total)}</text></g>`;
-  let note = `<text x="160" y="34" text-anchor="middle" fill="var(--mut)" font-size="12">${hint}</text>`;
-  if (s) {
-    const name = s.name.length > 22 ? s.name.slice(0, 21) + '…' : s.name;
-    note = `<g pointer-events="none"><polyline points="224,98 254,58 312,58" fill="none" stroke="${s.color}" stroke-width="1"/>
-      <circle cx="224" cy="98" r="2.5" fill="${s.color}"/>
-      <g text-anchor="end"><text x="312" y="28" fill="var(--txt)" font-size="13" font-weight="700">${esc(name)}</text>
-      <text x="312" y="48" fill="${s.color}" font-size="15" font-weight="700">${money(s.value)}</text></g></g>`;
-  }
-  return `<svg class="pie" viewBox="0 0 320 258" role="img" aria-label="Gráfico do mês" fill="none">
-    <circle cx="160" cy="162" r="62" stroke="var(--line)" stroke-width="1"/>${arcs}<g stroke="none">${center}${note}</g></svg>`;
+  const text = (y, size, value, color = 'var(--mut)', extra = '') => `<text x="160" y="${y}" fill="${color}" font-size="${size}"${extra}>${value}</text>`;
+  const name = s && (s.name.length > 18 ? s.name.slice(0, 17) + '…' : s.name);
+  const center = s
+    ? text(140, 12, esc(name), 'var(--txt)', ' font-weight="700"') + text(168, 21, money(s.value), s.color, ' font-weight="700"') + text(189, 12, `${percent(s.value / chart.total * 100)}% do total`)
+    : text(149, 11, label.toUpperCase(), 'var(--mut)', ' letter-spacing=".5"') + text(172, 19, money(chart.total), 'var(--txt)', ' font-weight="700"') + text(192, 9, hint);
+  return `<svg class="pie" viewBox="60 62 200 200" role="img" aria-label="Gráfico do mês" fill="none">
+    ${arcs}<g stroke="none" text-anchor="middle" pointer-events="none">${center}</g></svg>`;
 }
 function animatePie(fromRot = null) {
   cancelAnimationFrame(chart.frame);
@@ -2578,7 +2599,7 @@ function renderChartCard() {
   chart.total = chart.data.reduce((n, s) => n + s.value, 0);
   $('chartBtn').innerHTML = '<span class="row"><b>Análise do mês</b><span class="mut">Ampliar</span></span>' + (chart.total
     // miniatura: recorta só o anel do desenho e põe os itens ao lado
-    ? '<span class="side">' + pieSvg(1, 0, '').replace('viewBox="0 0 320 258"', 'viewBox="70 72 180 180"') + '<span class="minis">' + chart.data.slice(0, 3).map(s => `<span class="mini"><i style="background:${s.color}"></i><span class="cut">${esc(s.name)}</span><span class="mut">${Math.round(s.value / chart.total * 100)}%</span><b>${money(s.value)}</b></span>`).join('') + '</span></span>'
+    ? '<span class="side">' + pieSvg(1, 0, '') + '<span class="minis">' + chart.data.slice(0, 3).map(s => `<span class="mini"><i style="background:${s.color}"></i><span class="cut">${esc(s.name)}</span><span class="mut">${Math.round(s.value / chart.total * 100)}%</span><b>${money(s.value)}</b></span>`).join('') + '</span></span>'
     : '<span class="empty" style="display:block">Sem despesas neste mês.</span>');
   Object.assign(chart, keep);
 }
@@ -2594,17 +2615,7 @@ function showAnalysis() {
       : '<div class="rest"><div class="empty">Sem dados neste mês.</div>') +
     `<div class="row" style="margin-top:14px"><span class="mut">Comprometimento</span><b>${pct(t.expense, t.income)}%</b></div>
      <div class="row"><span class="mut">Taxa de investimento</span><b>${pct(t.investment, t.income)}%</b></div>` + insights() + '</div>', 'analysis');
-  fitAnalysis();
 }
-// o anel ocupa a sobra; se ainda faltar espaço, a parte de baixo encolhe até caber
-function fitAnalysis() {
-  const body = $('infoBody'), rest = body.querySelector('.rest');
-  if (!rest || !$('infoDlg').open) return;
-  rest.style.zoom = 1;
-  const over = () => body.scrollHeight > body.clientHeight + 1 || rest.scrollHeight > rest.clientHeight + 1;
-  for (let z = 1; z > .45 && over(); ) rest.style.zoom = z -= .05;
-}
-window.addEventListener('resize', fitAnalysis);
 $('infoBody').addEventListener('click', ev => {
   const el = ev.target.closest('[data-slice], [data-mode]');
   if (!el) return;

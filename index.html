@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-Qq5LLAZN3hmA+B7NILBPTK+N9qRGZn0WhlLC04D+Y5U='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-evCqlUPicQTOeAEBvzhsc5PYuwse4qtCFGRT5PWPnQM='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>GranaTexto</title>
@@ -34,7 +34,7 @@ details{position:relative}summary{list-style:none}summary::-webkit-details-marke
 /* resumo: saldo em destaque; ganhos, despesas e investido numa linha discreta */
 #cards [data-card],#sum [data-card],#spend{border:0;background:none;min-width:0}
 .saldo{position:relative}.hero{display:grid;justify-items:center;width:100%;padding:2px 36px 0;text-align:center}
-.hero>b{max-width:100%;overflow:hidden;white-space:nowrap;font-size:34px;line-height:1.25;font-variant-numeric:tabular-nums}.hero .mut{max-width:100%}.nw{white-space:nowrap}
+.hero>b{max-width:100%;overflow:hidden;white-space:nowrap;font-size:34px;line-height:1.25;font-variant-numeric:tabular-nums}.hero .mut{max-width:100%}.facts{display:contents}.kv{white-space:nowrap}
 #spend{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;padding:2px 4px;color:var(--mut);font-size:12px}#spend b{color:var(--in)}#spend.short b{color:var(--out)}#spend .ic{width:14px;height:14px}
 #sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px;border-block:1px solid var(--line)}
 #sum [data-card]{display:grid;justify-items:center;align-content:start;grid-template-columns:minmax(0,1fr);padding:9px 2px;text-align:center}
@@ -253,19 +253,30 @@ main{display:flex;flex-direction:column;height:100vh;height:100dvh;padding-botto
 @media (orientation:landscape) and (min-width:640px){
 #summary{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:14px}
 #who,#due{grid-column:1/-1}
-#resumo{display:flex;flex-direction:column;justify-content:center;min-width:0;padding:6px 10px 0;background:var(--card);border:1px solid var(--line);border-radius:16px}
+#resumo{position:relative;display:flex;flex-direction:column;justify-content:space-evenly;min-width:0;margin-top:36px;padding:0 12px;background:var(--card);border:1px solid var(--line);border-radius:14px}
 :root.light #resumo{box-shadow:0 1px 2px #18181b12,0 4px 14px #18181b0f}
-#sum{margin-top:6px;border-bottom:0}
+.acchead{height:28px}
+.saldo{position:static}
+.hero{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;column-gap:12px;padding:6px 0;text-align:left}
+.hero>.lbl{position:absolute;top:-37px;left:2px;line-height:28px;font-size:15px;font-weight:700;color:var(--txt)}
+.hero>b{font-size:28px}.hero>b:last-child{margin-inline:auto}
+.facts{display:grid;flex:1;min-width:128px;max-width:190px;margin-left:auto;font-size:11.5px;line-height:1.5}
+.facts .mut{display:block;font-size:inherit}.facts .sep{display:none}.facts .kv{display:flex;justify-content:space-between;gap:8px}
+#adjustBtn{top:-37px;right:0;display:grid;place-items:center;width:28px;height:28px;padding:0}
+#sum{margin:0;border-bottom:0}
+#spend{order:1;border-top:1px solid var(--line);border-radius:0;padding:6px 4px}
 #accounts{min-width:0;margin-top:0}
 .accs{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:max-content}
 .accs.flow{grid-template-columns:none;grid-template-rows:repeat(3,auto);grid-auto-columns:calc((100% - 8px)/2);margin:-2px -6px -10px;padding:10px 6px 12px;scroll-padding-inline:6px}
 .accs.flow.peek{grid-auto-columns:calc((100% - 8px)/2 - 14px)}
 }
-@media (orientation:landscape) and (min-width:640px) and (max-width:759.98px){.accs button{gap:6px;padding:0 10px}.accs button>.ic{display:none}#sum b{font-size:13px}#sum .mut{font-size:11px}}
+@media (orientation:landscape) and (min-width:640px) and (max-width:759.98px){.accs button{gap:6px;padding:0 10px}.accs button>.ic{display:none}#sum b{font-size:13px}#sum .mut{font-size:10.5px}.hero{padding:2px 0}.hero>b{width:100%;text-align:center;line-height:1.15}.facts{flex:none;width:100%;max-width:none;min-width:0;font-size:10.5px;line-height:1.3}#resumo{padding:0 8px}#sum{grid-template-columns:repeat(3,auto);justify-content:space-between}}
 @media (orientation:landscape) and (min-width:1100px){
-.accs{grid-template-columns:repeat(3,minmax(0,1fr))}
+.accs:has(>:nth-child(7)){grid-template-columns:repeat(3,minmax(0,1fr))}
 .accs.flow{grid-auto-columns:calc((100% - 16px)/3)}.accs.flow.peek{grid-auto-columns:calc((100% - 16px)/3 - 10px)}
 }
+/* deitado e baixo (barra do navegador ocupando a tela): linhas menores para o campo de digitação aparecer */
+@media (orientation:landscape) and (min-width:640px) and (max-height:340px){.accs button{height:42px}.hero{padding:3px 0}.hero>b{font-size:26px}#quick{margin-top:8px}#months{top:8px}header{margin-bottom:-4px}}
 /* marcas de anexo e nota acima do valor */
 .vbox{display:grid;justify-items:end;align-content:center;gap:1px;flex:none}
 .marks{display:flex;gap:4px;color:var(--mut);line-height:0}.marks .ic{width:12px;height:12px}
@@ -1308,9 +1319,9 @@ function render() {
   const t = totals();
   const current = monthKey() === today().slice(0, 7);
   const reserved = reservedTotal();
-  $('cards').innerHTML = `<div class="saldo"><button type="button" data-card="balance" class="hero"><span class="mut">Saldo ›</span><b class="${t.balance < 0 ? 'out' : ''}">${money(t.balance)}</b>${
-    t.ahead ? `<span class="mut">Previsto: <span class="${t.projected < 0 ? 'out' : ''}">${money(t.projected)}</span> · <span class="nw">A efetivar: ${money(Math.round((t.projected - t.balance) * 100) / 100)}</span></span>` : ''}${
-    reserved ? `<span class="mut cut">Reservado: <span class="inv">${money(reserved)}</span></span>` : ''}</button>${current ? `<button type="button" id="adjustBtn" title="Ajustar saldo" aria-label="Ajustar saldo">${svg('<path d="M4 20l1-4L16 5a2.100 2.100 0 0 1 3 3L8 19z"/><path d="M14 7l3 3"/>')}</button>` : ''}</div>`;
+  $('cards').innerHTML = `<div class="saldo"><button type="button" data-card="balance" class="hero"><span class="mut lbl">Saldo ›</span><b class="${t.balance < 0 ? 'out' : ''}">${money(t.balance)}</b>${
+    t.ahead || reserved ? `<span class="facts">${t.ahead ? `<span class="mut"><span class="kv">Previsto: <span class="${t.projected < 0 ? 'out' : ''}">${money(t.projected)}</span></span><span class="sep"> · </span><span class="kv">A efetivar: <span>${money(Math.round((t.projected - t.balance) * 100) / 100)}</span></span></span>` : ''}${
+    reserved ? `<span class="mut cut"><span class="kv">Reservado: <span class="inv">${money(reserved)}</span></span></span>` : ''}</span>` : ''}</button>${current ? `<button type="button" id="adjustBtn" title="Ajustar saldo" aria-label="Ajustar saldo">${svg('<path d="M4 20l1-4L16 5a2.100 2.100 0 0 1 3 3L8 19z"/><path d="M14 7l3 3"/>')}</button>` : ''}</div>`;
   $('sum').innerHTML = Object.entries(TYPES).map(([k, label]) =>
     `<button type="button" data-card="${k}"><span class="mut">${label} ›</span><b class="${CLS[k]}">${money(t[k])}</b>${k === 'investment' && invest.length ? `<span class="mut">Carteira: ${money(applied(invest))}</span>` : ''}</button>`).join('');
   const held = balances();

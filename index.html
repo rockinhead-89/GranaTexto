@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-G99ibb8ZYY1QkQtfvEmijFpH/5e58h3L8HHA9i5QqZg='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-/QruHuEVJv6eQ+GuUcGofF+xXLmEO7RwmJJ+d5TVijo='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>GranaTexto</title>
@@ -162,11 +162,9 @@ body:has(#infoDlg.overbar[open]) #bar .tabs button{color:var(--mut)}body:has(#in
 .dragging.left .reveal{visibility:hidden}.dragging.left .opts{visibility:visible;transition:none}
 .saldo [data-card]{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 /* menus no estilo Material */
-#calc{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:100%;max-width:300px;margin:8px auto 0;animation:calcin .18s ease-out}#calc[hidden]{display:none}
+#calc{position:fixed;z-index:8;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:min(272px,calc(100vw - 16px));margin:0;padding:8px;background:var(--pop);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 24px #0006;animation:calcin .18s ease-out}#calc[hidden]{display:none}
 #calc button{height:40px;padding:0;font-size:18px;font-variant-numeric:tabular-nums}#calc .op{color:var(--note);font-weight:700}#calc .eq{grid-row:span 2;height:auto;background:var(--in);border-color:var(--in);color:var(--on-in)}#calc .zero{grid-column:span 2}
 #calc output{grid-column:1/-1;text-align:right;color:var(--mut);font-variant-numeric:tabular-nums}#calc output:empty{display:none}
-#calc.dock{position:sticky;bottom:0;z-index:8;max-width:316px;padding:8px;background:var(--pop);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 24px #0006}
-#calc.dock.float{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));margin:0 auto}
 @keyframes calcin{from{opacity:0;transform:translateY(-6px)}}@media(max-height:480px){#calc button{height:32px}}
 @media(prefers-reduced-motion:reduce){#calc{animation:none}}
 .pop button:active,.li:active,#bar button:active{background:var(--line)}
@@ -2954,19 +2952,28 @@ function hideCalc() { mathField = null; $('calc').hidden = true; }
 function calcPreview() {
   const text = mathField?.value || '', v = calc(text);
   $('calcOut').textContent = /[+*\/×÷()x]|.[-−]/i.test(text) && Number.isFinite(v) ? `= ${money(v)}` : '';
+  placeCalc();
 }
 function showCalc(field) {
-  const pad = $('calc'), dlg = field.closest('dialog');
-  // no formulário fica abaixo dos campos; na lista e na edição rápida, presa ao rodapé
-  const dock = field.id === 'inline' || field.matches('.lv');
   mathField = field;
-  if (field.id === 'fieldInput') $('preview').after(pad);
-  else if (dock) (dlg || document.body).append(pad);
-  else (field.closest('.opts2, label') || field).after(pad);
-  pad.classList.toggle('dock', dock);
-  pad.classList.toggle('float', dock && !dlg);
-  pad.hidden = false;
+  (field.closest('dialog') || document.body).append($('calc'));
+  $('calc').hidden = false;
   calcPreview();
+}
+// logo abaixo do campo; sem espaço, acima; em tela baixa, ao lado
+function placeCalc() {
+  const f = mathField, pad = $('calc');
+  if (!f) return;
+  if (!f.isConnected) return hideCalc();
+  const r = f.getBoundingClientRect(), w = pad.offsetWidth, h = pad.offsetHeight, vv = window.visualViewport;
+  const low = vv ? vv.offsetTop + vv.height : innerHeight, fit = (n, max) => Math.max(8, Math.min(n, max - 8));
+  let top = r.bottom + 6, left = fit(r.left, innerWidth - w);
+  if (top + h > low) {
+    if (r.top - 6 - h >= 0) top = r.top - 6 - h;
+    else { top = fit(r.top, low - h); left = r.right + 8 + w <= innerWidth ? r.right + 8 : fit(r.left - 8 - w, innerWidth - w); }
+  }
+  pad.style.top = `${top}px`;
+  pad.style.left = `${left}px`;
 }
 function calcKey(key) {
   const f = mathField;
@@ -2987,10 +2994,13 @@ document.addEventListener('focusin', ev => {
   else if (ev.target.matches('input, textarea, select, [contenteditable]')) hideCalc();
 });
 document.addEventListener('focusout', ev => {
-  if (ev.target !== mathField) return;
-  // presa ao rodapé some junto com o campo; no formulário permanece, para os botões não pularem
-  setTimeout(() => { if (mathField && (!mathField.isConnected || ($('calc').classList.contains('dock') && document.activeElement !== mathField))) hideCalc(); }, 0);
+  if (ev.target === mathField) setTimeout(() => { if (mathField && document.activeElement !== mathField) hideCalc(); }, 0);
 });
+// toque fora fecha; tocar de novo no campo reabre
+document.addEventListener('pointerdown', ev => { if (mathField && ev.target !== mathField && !ev.target.closest('#calc')) hideCalc(); }, true);
+document.addEventListener('click', ev => { if (ev.target.matches('[data-math]') && ev.target !== mathField) showCalc(ev.target); });
+for (const type of ['scroll', 'resize']) window.addEventListener(type, placeCalc, true);
+window.visualViewport?.addEventListener('resize', placeCalc);
 document.addEventListener('input', ev => { if (ev.target === mathField) calcPreview(); });
 document.addEventListener('close', ev => { if (mathField && ev.target.contains(mathField)) hideCalc(); }, true);
 $('saldoInput').dataset.math = '';

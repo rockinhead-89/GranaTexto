@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-0/LRqKWE+QfmGLlsLyf7z36E4Lry3WZ+bv4NeBMThm0='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-Qq5LLAZN3hmA+B7NILBPTK+N9qRGZn0WhlLC04D+Y5U='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>GranaTexto</title>
@@ -210,7 +210,7 @@ dialog .actions button:only-child{width:100%;min-height:44px}
 @media(min-width:600px){.accs{grid-template-columns:repeat(4,minmax(0,1fr))}}
 /* layout responsivo: cards e contas em cima, histórico com o gráfico ao lado */
 @media (min-width:700px), (orientation:landscape) and (min-width:560px){
-main{max-width:1360px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:1800px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 #money{display:grid;grid-template-columns:minmax(0,1fr) clamp(220px,32%,380px);align-items:start;column-gap:14px}
 #months,#summary{grid-column:1/-1}
 #noteList[data-view=tiles]{grid-auto-rows:134px}
@@ -226,7 +226,7 @@ main{position:relative;padding-top:10px;padding-bottom:16px;padding-right:calc(9
 header{min-height:40px}
 #months{position:absolute;top:12px;left:calc(50% - 38px);transform:translateX(-50%);margin:0;white-space:nowrap}
 #money{margin-top:10px}
-#bar{left:auto;right:calc(max(0px,(100% - 1360px) / 2) + 10px + env(safe-area-inset-right,0px));top:50%;bottom:auto;transform:translateY(-50%);flex-direction:column;width:72px;gap:10px}
+#bar{left:auto;right:calc(max(0px,(100% - 1800px) / 2) + 10px + env(safe-area-inset-right,0px));top:50%;bottom:auto;transform:translateY(-50%);flex-direction:column;width:72px;gap:10px}
 .tabs{flex:none;flex-direction:column;gap:4px;padding:8px 6px}
 #bar button{flex:none;width:100%;padding:8px 0}#bar #fab{width:56px;height:56px}
 #toast{bottom:14px}
@@ -248,6 +248,23 @@ main{display:flex;flex-direction:column;height:100vh;height:100dvh;padding-botto
 #noteList[data-view=tiles]{grid-auto-rows:104px}.tile .excerpt{-webkit-line-clamp:3}.hero>b{font-size:26px}#sum{margin-top:6px}#sum [data-card]{padding:4px 2px}
 .accs button{height:46px}#accounts,#histHead,#chartBtn{margin-top:10px}
 #bar{gap:6px}.tabs{gap:0;padding:6px}#bar button{padding:4px 0}#bar #fab{width:46px;height:46px}
+}
+/* deitado: saldo e resumo em um painel à esquerda, contas à direita, sem sobrar espaço */
+@media (orientation:landscape) and (min-width:640px){
+#summary{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:14px}
+#who,#due{grid-column:1/-1}
+#resumo{display:flex;flex-direction:column;justify-content:center;min-width:0;padding:6px 10px 0;background:var(--card);border:1px solid var(--line);border-radius:16px}
+:root.light #resumo{box-shadow:0 1px 2px #18181b12,0 4px 14px #18181b0f}
+#sum{margin-top:6px;border-bottom:0}
+#accounts{min-width:0;margin-top:0}
+.accs{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:max-content}
+.accs.flow{grid-template-columns:none;grid-template-rows:repeat(3,auto);grid-auto-columns:calc((100% - 8px)/2);margin:-2px -6px -10px;padding:10px 6px 12px;scroll-padding-inline:6px}
+.accs.flow.peek{grid-auto-columns:calc((100% - 8px)/2 - 14px)}
+}
+@media (orientation:landscape) and (min-width:640px) and (max-width:759.98px){.accs button{gap:6px;padding:0 10px}.accs button>.ic{display:none}#sum b{font-size:13px}#sum .mut{font-size:11px}}
+@media (orientation:landscape) and (min-width:1100px){
+.accs{grid-template-columns:repeat(3,minmax(0,1fr))}
+.accs.flow{grid-auto-columns:calc((100% - 16px)/3)}.accs.flow.peek{grid-auto-columns:calc((100% - 16px)/3 - 10px)}
 }
 /* marcas de anexo e nota acima do valor */
 .vbox{display:grid;justify-items:end;align-content:center;gap:1px;flex:none}
@@ -363,7 +380,7 @@ dialog,#infoDlg.max{width:clamp(400px,33.333vw,560px);max-height:calc(100dvh - 2
 .face img,#fab img{width:100%;height:100%;object-fit:cover}#fab>span{color:var(--txt);font-size:22px;font-weight:700}
 #meDlg{width:min(270px,calc(100% - 20px));margin:auto max(10px,calc((100% - 440px)/2)) calc(84px + env(safe-area-inset-bottom,0px)) auto;padding:10px}
 #meDlg .sec{margin:2px 4px}#meDlg .li{min-height:48px;padding:6px 4px}#meDlg .li:last-child{border-bottom:0}#meDlg .on{color:var(--in);font-weight:700}
-@media (orientation:landscape) and (min-width:560px){#meDlg{margin:auto calc(max(0px,(100% - 1360px)/2) + 90px) auto auto}}
+@media (orientation:landscape) and (min-width:560px){#meDlg{margin:auto calc(max(0px,(100% - 1800px)/2) + 90px) auto auto}}
 .photo{display:flex;align-items:center;gap:10px;margin-top:12px}.photo .face{width:64px;height:64px;font-size:26px}.photo .grow{display:grid}
 .third:empty{display:none}
 /* tema: o ícone gira e troca entre sol e lua */
@@ -397,9 +414,11 @@ html.locked body>*:not(#lock){display:none!important}
   <div id="summary">
   <div id="who" class="modes" role="group" aria-label="Perfil" hidden></div>
   <button type="button" id="due" hidden></button>
+  <div id="resumo">
   <section id="cards"></section>
   <button type="button" id="spend" hidden></button>
   <section id="sum" aria-label="Resumo do mês"></section>
+  </div>
   <section id="accounts" aria-label="Saldo por conta"></section>
   </div>
   <section id="history">
@@ -1312,11 +1331,13 @@ function reservedTotal() {
   const map = balances();
   return Math.round(accounts.filter(a => a.hold && mine(a.id)).reduce((n, a) => n + map[a.id], 0) * 100) / 100 || 0;
 }
-// contas: passando de uma linha, viram duas e o resto desliza para o lado
+// contas: passando do espaço visível (1 linha em pé, 3 deitado), o resto desliza para o lado
 const NARROW = matchMedia('(max-width:599px)');
+const SIDE = matchMedia('(orientation:landscape) and (min-width:640px)'), BROAD = matchMedia('(orientation:landscape) and (min-width:1100px)');
 function accClass() {
-  const n = accounts.filter(a => mine(a.id)).length, cols = NARROW.matches ? 2 : 4;
-  return n <= cols ? '' : n > cols * 2 ? ' flow peek' : ' flow';
+  const n = accounts.filter(a => mine(a.id)).length;
+  const [fit, peek] = BROAD.matches ? [9, 18] : SIDE.matches ? [6, 12] : NARROW.matches ? [2, 4] : [4, 8];
+  return n <= fit ? '' : n > peek ? ' flow peek' : ' flow';
 }
 // quem está saindo da tela encolhe e esmaece conforme desliza
 function fadeAccs(box) {
@@ -1348,7 +1369,7 @@ function setupAccs() {
   }, { passive: false });
   requestAnimationFrame(() => fadeAccs(box));
 }
-NARROW.addEventListener('change', () => render());
+for (const media of [NARROW, SIDE, BROAD]) media.addEventListener('change', () => render());
 
 // card de tamanho fixo: valor grande diminui a letra em vez de ser cortado
 function fitValues() {

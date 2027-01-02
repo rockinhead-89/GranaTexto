@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-r+Gj97qFQ0+JDUQsPXGmpImFij7esU3X0KQDpaYXlm4='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-Inb6Xm/S24/1ksAP+sftY9y+BwSm+VSTQDhNx7sY294='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>GranaTexto</title>
@@ -333,6 +333,9 @@ main{display:flex;flex-direction:column;height:100vh;height:100dvh;padding-botto
 #infoDlg.fit #infoBody{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 #infoDlg.fit .pie{width:100%;max-width:min(420px,56vh);height:auto;margin:10px auto}
 #infoDlg.fit .rest h3{margin:6px 0 2px!important}
+.chosen{border:2px solid var(--c);border-radius:16px;padding:12px 14px;margin-bottom:10px;background:color-mix(in srgb,var(--c) 10%,transparent)}
+.chosen>.row b{font-size:18px}.chosen .big{display:block;font-size:30px;font-variant-numeric:tabular-nums}.chosen .dl{margin:8px 0}
+.chosen button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding:8px 0;min-height:44px}.chosen button .grow{display:grid}
 .legends{display:grid}.legends .legend{padding:4px 8px}
 .legends.two{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:4px}
 .legends.two .legend{display:grid;grid-template-columns:9px minmax(0,1fr) auto;column-gap:6px;row-gap:0;padding:3px 6px}
@@ -2536,15 +2539,15 @@ function chartData() {
   if (chart.mode === 'compare') {
     const t = sum(done);
     return [['income', '#34d399'], ['expense', '#fb7185'], ['investment', '#38bdf8']]
-      .map(([k, color]) => ({ name: TYPES[k], value: t[k], color })).filter(x => x.value);
+      .map(([k, color]) => ({ key: k, name: TYPES[k], value: t[k], color })).filter(x => x.value);
   }
   const by = {};
   done.filter(e => ofType(e, chart.mode)).forEach(e => by[e.category] = (by[e.category] || 0) + e.value);
-  return Object.entries(by).sort((a, b) => b[1] - a[1]).map(([name, value], i) => ({ name, value, color: (chart.mode === 'income' ? INCOME_TINTS : TINTS)[i % TINTS.length] }));
+  return Object.entries(by).sort((a, b) => b[1] - a[1]).map(([name, value], i) => ({ key: name, name, value, color: (chart.mode === 'income' ? INCOME_TINTS : TINTS)[i % TINTS.length] }));
 }
-// anel plano: segmentos arredondados; a fatia tocada gira até a linha indicativa
+// anel plano em segmentos separados; a fatia tocada se destaca e gira até o topo
 function slicesOf() {
-  const R = 80, min = 28 / R;                       // arco mínimo para a fatia continuar tocável
+  const R = 80, min = 16 / R;                       // arco mínimo para a fatia continuar tocável
   const sizes = chart.data.map(s => Math.max(min, s.value / chart.total * Math.PI * 2));
   const scale = Math.PI * 2 / sizes.reduce((a, b) => a + b, 0);
   let angle = -90;
@@ -2556,14 +2559,31 @@ function slicesOf() {
   });
 }
 const targetRot = () => chart.sel < 0 ? 0 : -90 - slicesOf()[chart.sel].mid;
+// lançamentos de uma fatia no mês que começa por `month`
+const sliceEntries = (slice, month) => entries.filter(e => e.date.startsWith(month) && shown(e) && !isPending(e) &&
+  (chart.mode === 'compare' ? ofType(e, slice.key) : ofType(e, chart.mode) && e.category === slice.key));
+// o item tocado, em destaque: valor, participação, comparação com o mês anterior e o que o compõe
+function chosenHtml() {
+  const s = chart.data[chart.sel];
+  if (!s) return '';
+  const list = sliceEntries(s, monthKey()).sort((a, b) => b.value - a.value);
+  const before = addUp(sliceEntries(s, addMonths(monthKey() + '-01', -1).slice(0, 7)));
+  const total = addUp(list), diff = cents(total - before);
+  return `<div class="chosen" style="--c:${s.color}">
+    <div class="row"><b class="cut">${esc(s.name)}</b><span class="mut">${percent(s.value / chart.total * 100)}%</span></div>
+    <b class="big">${money(s.value)}</b>
+    <dl class="dl"><dt>Lançamentos</dt><dd>${list.length}</dd>${list.length > 1 ? `<dt>Média</dt><dd>${money(cents(total / list.length))}</dd>` : ''}<dt>Mês anterior</dt><dd>${money(before)}</dd>${before ? `<dt>Diferença</dt><dd>${diff > 0 ? '+' : diff < 0 ? '-' : ''}${money(Math.abs(diff))}</dd>` : ''}</dl>
+    ${list.map(e => `<button type="button" data-entry="${esc(e.id)}"><span class="grow"><span class="cut">${esc(e.description)}</span><span class="mut">${brDate(e.date)}</span></span><b>${money(e.value)}</b></button>`).join('')}</div>`;
+}
+const addUp = list => cents(list.reduce((n, e) => n + e.value, 0));
 function pieSvg(grow = 1, rot = chart.rot, hint = 'Toque numa cor') {
   const R = 80, C = 2 * Math.PI * R, slices = slicesOf(), s = slices[chart.sel];
   const arcs = slices.map(x => {
-    const on = x.i === chart.sel, width = on ? 28 : 21;
+    const on = x.i === chart.sel, width = on ? 30 : 22, gap = 3.5;
     const full = slices.length === 1 && grow === 1;
-    const len = Math.max(.01, x.sweep / 360 * C * grow - width - 5);   // desconta as pontas e o respiro
-    const from = -90 + (x.start + 90) * grow + rot + (width + 5) / 2 / C * 360;
-    return `<circle cx="160" cy="162" r="${R}" stroke="${x.color}" stroke-width="${width}" data-slice="${x.i}" stroke-linecap="round"
+    const len = Math.max(.01, x.sweep / 360 * C * grow - gap);
+    const from = -90 + (x.start + 90) * grow + rot + gap / 2 / C * 360;
+    return `<circle cx="160" cy="162" r="${R}" stroke="${x.color}" stroke-width="${width}" data-slice="${x.i}"
       ${full ? '' : `stroke-dasharray="${len} ${C}" transform="rotate(${from} 160 162)"`} opacity="${s && !on ? .28 : 1}" ${on ? `style="filter:drop-shadow(0 0 7px ${x.color}88)"` : ''}/>`;
   }).join('');
   const label = chart.mode === 'compare' ? 'Movimentado' : TYPES[chart.mode];
@@ -2611,17 +2631,23 @@ function showAnalysis() {
   openInfo('Análise do mês',
     `<div class="modes">${[['expense', 'Despesas'], ['income', 'Ganhos'], ['compare', 'Comparar']].map(([k, l]) => `<button type="button" data-mode="${k}" class="${chart.mode === k ? 'on' : ''}">${l}</button>`).join('')}</div>` +
     (chart.total ? `<div id="pieBox">${pieSvg()}</div>` +
-      `<div class="rest"><div class="legends${chart.data.length > 3 ? ' two' : ''}">` + chart.data.map((s, i) => `<button type="button" class="legend${i === chart.sel ? ' on' : ''}" data-slice="${i}"><i style="background:${s.color}"></i><span class="grow cut">${esc(s.name)}</span><span class="mut">${pct(s.value, chart.total)}%</span><b>${money(s.value)}</b></button>`).join('') + '</div>'
+      `<div class="rest">${chosenHtml()}<div class="legends${chart.data.length > 3 ? ' two' : ''}">` + chart.data.map((s, i) => `<button type="button" class="legend${i === chart.sel ? ' on' : ''}" data-slice="${i}"><i style="background:${s.color}"></i><span class="grow cut">${esc(s.name)}</span><span class="mut">${pct(s.value, chart.total)}%</span><b>${money(s.value)}</b></button>`).join('') + '</div>'
       : '<div class="rest"><div class="empty">Sem dados neste mês.</div>') +
     `<div class="row" style="margin-top:14px"><span class="mut">Comprometimento</span><b>${pct(t.expense, t.income)}%</b></div>
      <div class="row"><span class="mut">Taxa de investimento</span><b>${pct(t.investment, t.income)}%</b></div>` + insights() + '</div>', 'analysis');
 }
 $('infoBody').addEventListener('click', ev => {
+  const entry = ev.target.closest('[data-entry]');
+  if (entry) return openDetail(entry.dataset.entry, showAnalysis);
   const el = ev.target.closest('[data-slice], [data-mode]');
   if (!el) return;
   cancelAnimationFrame(chart.frame);
   if (el.dataset.mode) { chart.mode = el.dataset.mode; chart.sel = -1; chart.rot = 0; showAnalysis(); animatePie(); }
-  else { const from = chart.rot; chart.sel = chart.sel === +el.dataset.slice ? -1 : +el.dataset.slice; showAnalysis(); animatePie(from); }
+  else {
+    const from = chart.rot, legend = el.matches('.legend');
+    chart.sel = chart.sel === +el.dataset.slice ? -1 : +el.dataset.slice; showAnalysis(); animatePie(from);
+    if (legend) $('infoBody').scrollTop = 0;   // pela legenda, volta ao gráfico e ao detalhe
+  }
 });
 
 /* ---------- exportação e backup ---------- */

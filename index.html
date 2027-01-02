@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-1wbJxIsBhAlYLdA/KQBnkSXmVed48KVqiJQP5EI815g='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-NbRmZSRbwj1LO/h9xMsykB136OPEkvUlwJxH5bav/B4='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>GranaTexto</title>
@@ -412,7 +412,7 @@ html.locked body>*:not(#lock){display:none!important}
 <div id="splash" aria-hidden="true"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="10" fill="#34d399"/><path d="M22 10.500C17 6 8.500 8.500 8.500 16S17 26 23 21.500V17h-7" fill="none" stroke="#052e1b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="25" cy="7" r="4" fill="#052e1b"/></svg></div>
 <form id="lock" hidden>
   <h1>GranaTexto</h1>
-  <input id="lockPass" type="password" autocomplete="current-password" autocapitalize="off" placeholder="Senha de acesso" aria-label="Senha de acesso" required>
+  <input id="lockPass" type="password" autocomplete="current-password" autocapitalize="off" placeholder="Digite a senha de acesso" aria-label="Senha de acesso" required>
   <button type="submit" class="primary">Entrar</button>
   <div class="mut" id="lockMsg" role="status"></div>
 </form>
@@ -438,7 +438,7 @@ html.locked body>*:not(#lock){display:none!important}
   <section id="accounts" aria-label="Saldo por conta"></section>
   </div>
   <section id="history">
-  <div class="quick" id="quick"><div class="qrow"><input id="quickText" type="text" autocomplete="off" maxlength="500" autocapitalize="sentences" enterkeyhint="done" placeholder="Ex: Mercado 45,90" aria-label="Adicionar lançamento"><button type="button" id="quickClose" class="lupa" aria-label="Cancelar" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="quickMenu" hidden></div></div>
+  <div class="quick" id="quick"><div class="qrow"><input id="quickText" type="text" autocomplete="off" maxlength="500" autocapitalize="sentences" enterkeyhint="done" placeholder="Anote aqui: Mercado 45,90" aria-label="Adicionar lançamento"><button type="button" id="quickClose" class="lupa" aria-label="Cancelar" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="quickMenu" hidden></div></div>
   <div class="row" id="histHead">
     <h2>Histórico</h2>
     <button type="button" id="searchBtn" class="lupa" aria-label="Buscar no histórico" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg></button>
@@ -449,20 +449,20 @@ html.locked body>*:not(#lock){display:none!important}
       </div>
     </details>
   </div>
-  <input id="search" type="search" placeholder="Buscar descrição ou categoria" style="width:100%;margin-top:8px" hidden>
+  <input id="search" type="search" placeholder="Buscar por nome ou categoria" style="width:100%;margin-top:8px" hidden>
   <div id="list"></div>
   </section>
   <button type="button" id="chartBtn" aria-label="Ampliar análise do mês"></button>
   </div>
   <div id="notes" hidden>
-    <div class="quick" id="quickNote"><div class="qrow"><input id="quickNoteText" type="text" autocomplete="off" maxlength="500" autocapitalize="sentences" enterkeyhint="done" placeholder="Escreva uma nota…" aria-label="Adicionar nota"><button type="button" id="noteClose" aria-label="Cancelar" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="quick" id="quickNote"><div class="qrow"><input id="quickNoteText" type="text" autocomplete="off" maxlength="500" autocapitalize="sentences" enterkeyhint="done" placeholder="Escreva sua nota aqui…" aria-label="Adicionar nota"><button type="button" id="noteClose" aria-label="Cancelar" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <div id="noteMenu" hidden><div class="btns"><button type="button" id="noteAsList">Criar lista</button><button type="button" id="noteMore">Mais opções</button></div><button type="button" id="noteQuickSave" class="primary">Salvar</button></div></div>
     <div class="row" id="noteTop">
       <h2>Notas</h2><span class="mut grow" id="noteCount"></span>
       <button type="button" id="noteSearchBtn" class="lupa" aria-label="Buscar nas notas" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg></button>
       <details id="viewBox"><summary id="viewSel"></summary><div class="pop" id="noteViews" role="group" aria-label="Visualização das notas"><button type="button" data-layout="list"><svg class="prev" viewBox="0 0 40 30" aria-hidden="true"><rect x="1" y="1" width="38" height="8" rx="2"/><rect x="1" y="11" width="38" height="8" rx="2"/><rect x="1" y="21" width="38" height="8" rx="2"/></svg><span>Lista</span></button><button type="button" data-layout="tiles"><svg class="prev" viewBox="0 0 40 30" aria-hidden="true"><rect x="1" y="1" width="18" height="8" rx="2"/><rect x="21" y="1" width="18" height="8" rx="2"/><rect x="1" y="11" width="18" height="8" rx="2"/><rect x="21" y="11" width="18" height="8" rx="2"/><rect x="1" y="21" width="18" height="8" rx="2"/><rect x="21" y="21" width="18" height="8" rx="2"/></svg><span>Blocos</span></button><button type="button" data-layout="min"><svg class="prev" viewBox="0 0 40 30" aria-hidden="true"><rect x="1" y="3" width="27" height="3" rx="2"/><rect x="32" y="3" width="7" height="3" rx="2"/><rect x="1" y="10" width="27" height="3" rx="2"/><rect x="32" y="10" width="7" height="3" rx="2"/><rect x="1" y="17" width="27" height="3" rx="2"/><rect x="32" y="17" width="7" height="3" rx="2"/><rect x="1" y="24" width="27" height="3" rx="2"/><rect x="32" y="24" width="7" height="3" rx="2"/></svg><span>Minimalista</span></button></div></details>
     </div>
-    <input id="noteSearch" type="search" placeholder="Buscar nas notas" aria-label="Buscar nas notas" hidden>
+    <input id="noteSearch" type="search" placeholder="Buscar por título ou texto" aria-label="Buscar nas notas" hidden>
     <div id="noteList"></div>
   </div>
 </main>
@@ -479,8 +479,8 @@ html.locked body>*:not(#lock){display:none!important}
 <dialog id="entryDlg">
   <div class="row"><h3 id="entryTitle"></h3><button type="button" data-close aria-label="Fechar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="entry-col entry-main">
-  <textarea id="text" rows="1" maxlength="5000" autocapitalize="sentences" placeholder="Ex: Almoço 01/01 25,00"></textarea>
-  <div class="mut" id="hint">Digite um item ou vários itens separados por ;</div>
+  <textarea id="text" rows="1" maxlength="5000" autocapitalize="sentences" placeholder="Ex.: Almoço 01/01 25,00"></textarea>
+  <div class="mut" id="hint">Escreva o nome e o valor. Para lançar vários de uma vez, separe com ponto e vírgula (;).</div>
   <div id="seriesInfo" class="mut" hidden></div>
   <button type="button" id="unpayBtn" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/></svg> Marcar como não efetivado</button>
   </div>
@@ -489,22 +489,22 @@ html.locked body>*:not(#lock){display:none!important}
   <div id="accRow" class="opts2"><label class="mut"><span id="accLabel">Conta</span><select id="acc"></select></label><label class="mut" id="toBox">Para<select id="accTo"></select></label></div>
   <div id="repeatBox">
     <div class="modes" role="group" aria-label="Repetição"><button type="button" data-rep="one">Único</button><button type="button" data-rep="parc">Parcelado</button><button type="button" data-rep="rec">Recorrente</button></div>
-    <div id="parcRow" class="opts2" hidden><label class="mut">Parcelas<input id="parts" type="number" inputmode="numeric" min="2" max="360" value="2"></label><label class="mut">Valor digitado<select id="per"><option value="total">Total da compra</option><option value="each">De cada parcela</option></select></label></div>
+    <div id="parcRow" class="opts2" hidden><label class="mut">Parcelas<input id="parts" type="number" inputmode="numeric" min="2" max="360" value="2"></label><label class="mut">O valor informado é<select id="per"><option value="total">O total da compra</option><option value="each">De cada parcela</option></select></label></div>
     <div id="recRow" class="opts2" hidden><label class="mut">Repetir<select id="freq"><option value="w">Semanal</option><option value="q">Quinzenal</option><option value="m" selected>Mensal</option><option value="y">Anual</option></select></label></div>
   </div>
   <div id="preview" class="mut"></div>
   <div id="chips" class="chips"></div>
   <div class="row" id="catRow">
-    <input id="newCat" autocapitalize="sentences" class="grow" maxlength="40" placeholder="Nova categoria">
+    <input id="newCat" autocapitalize="sentences" class="grow" maxlength="40" placeholder="Nome da nova categoria">
     <button type="button" id="newCatBtn">Criar</button>
   </div>
   <details id="emojiBox"><summary id="emojiSel">Ícone ▾</summary>
-    <div class="row" style="margin-top:10px"><input id="formIcon" class="grow" placeholder="1–2 letras ou emoji"><button type="button" id="formIconBtn">Aplicar</button><button type="button" id="formIconReset">Padrão</button></div>
+    <div class="row" style="margin-top:10px"><input id="formIcon" class="grow" placeholder="Emoji"><button type="button" id="formIconBtn">Aplicar</button><button type="button" id="formIconReset">Padrão</button></div>
     <div id="emojiGrid" class="emojis"></div>
   </details>
   <details id="extraBox"><summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11l-9 9a6 6 0 0 1-8-8l9-9a4 4 0 0 1 6 6l-9 9a2 2 0 0 1-3-3l8-8"/></svg><span id="extraSum">Anexos e notas</span></summary>
     <div>
-      <textarea id="memo" rows="1" maxlength="2000" autocapitalize="sentences" placeholder="Observação deste lançamento" aria-label="Observação"></textarea>
+      <textarea id="memo" rows="1" maxlength="2000" autocapitalize="sentences" placeholder="Detalhes para lembrar (opcional)" aria-label="Observação"></textarea>
       <label class="mut field2">Nota vinculada<select id="linkNote"></select></label>
       <div id="linkInfo"></div>
       <div id="entryFiles" class="files"></div>
@@ -548,7 +548,7 @@ html.locked body>*:not(#lock){display:none!important}
 <dialog id="saldoDlg" aria-labelledby="saldoTitle">
   <div class="row"><h3 id="saldoTitle">Ajustar saldo</h3><button type="button" data-close aria-label="Fechar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="mut">Informe o saldo real. A diferença entra como um lançamento de ajuste.</div>
-  <input id="saldoInput" inputmode="decimal" autocomplete="off" aria-label="Saldo real" style="width:100%">
+  <input id="saldoInput" inputmode="decimal" autocomplete="off" aria-label="Saldo real" placeholder="Quanto você tem hoje?" style="width:100%">
   <label class="mut field2" id="saldoAccBox">Conta que recebe a diferença<select id="saldoAcc"></select></label>
   <div class="actions"><button type="button" id="saldoSave" class="primary">Salvar</button></div>
 </dialog>
@@ -561,15 +561,15 @@ html.locked body>*:not(#lock){display:none!important}
 <dialog id="accDlg">
   <div class="row"><h3 id="accTitle"></h3><button type="button" data-close aria-label="Fechar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="mut" id="accInfo"></div>
-  <input id="accName" maxlength="30" autocapitalize="words" placeholder="Ex: Poupança" aria-label="Nome da conta">
+  <input id="accName" maxlength="30" autocapitalize="words" placeholder="Nome. Ex.: Poupança" aria-label="Nome da conta">
   <details id="accIconBox"><summary id="accIconSel">Ícone ▾</summary>
-    <div class="row" style="margin-top:10px"><input id="accIcon" class="grow" placeholder="1–2 letras ou emoji" aria-label="Ícone da conta"><button type="button" id="accIconBtn">Aplicar</button><button type="button" id="accIconReset">Padrão</button></div>
+    <div class="row" style="margin-top:10px"><input id="accIcon" class="grow" placeholder="Emoji" aria-label="Ícone da conta"><button type="button" id="accIconBtn">Aplicar</button><button type="button" id="accIconReset">Padrão</button></div>
     <div id="accGrid" class="emojis"></div>
   </details>
   <label class="mut field2" id="accWhoBox">De quem é<select id="accWho"></select></label>
   <label class="li" id="accSumBox"><span class="grow">Somar no saldo total<span class="mut">Desligado, o saldo fica reservado.</span></span><input type="checkbox" role="switch" id="accSum"></label>
   <label class="li"><span class="grow">Cartão de crédito<span class="mut">Compras entram na fatura; o saldo muda ao pagar.</span></span><input type="checkbox" role="switch" id="accCard"></label>
-  <div id="cardBox" class="stack"><div class="opts2"><label class="mut">Dia que fecha<input id="cardClose" type="number" inputmode="numeric" min="1" max="28"></label><label class="mut">Dia que vence<input id="cardDue" type="number" inputmode="numeric" min="1" max="28"></label></div>
+  <div id="cardBox" class="stack"><div class="opts2"><label class="mut">Dia do fechamento<input id="cardClose" type="number" inputmode="numeric" min="1" max="28"></label><label class="mut">Dia do vencimento<input id="cardDue" type="number" inputmode="numeric" min="1" max="28"></label></div>
     <label class="mut field2">No histórico<select id="cardView"><option value="each">Cada compra</option><option value="bill">Uma linha por fatura</option></select></label></div>
   <div class="row" id="accTools"><button type="button" id="accMove">Transferir</button><button type="button" id="accAdjust">Ajustar saldo</button><button type="button" id="accDel" class="danger">Excluir</button></div>
   <div class="actions"><button type="button" id="accSave" class="primary">Salvar</button></div>
@@ -577,11 +577,11 @@ html.locked body>*:not(#lock){display:none!important}
 
 <dialog id="noteDlg" class="noted">
   <div class="row"><h3 id="noteHead"></h3><button type="button" data-close aria-label="Fechar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-  <input id="noteTitle" maxlength="120" autocapitalize="sentences" placeholder="Título (ex: Lista de compras)" aria-label="Título">
+  <input id="noteTitle" maxlength="120" autocapitalize="sentences" placeholder="Título. Ex.: Lista de compras" aria-label="Título">
   <div class="modes kinds" role="group" aria-label="Formato da nota"><button type="button" data-kind="text">Nota rápida</button><button type="button" data-kind="list">Lista</button></div>
   <div id="fmtBar" role="toolbar" aria-label="Edição"><div id="fmt"><button type="button" data-fmt="bold" aria-label="Negrito" title="Negrito"><b>N</b></button><button type="button" data-fmt="italic" aria-label="Itálico" title="Itálico"><i>I</i></button><button type="button" data-fmt="underline" aria-label="Sublinhado" title="Sublinhado"><u>S</u></button><button type="button" data-fmt="strikeThrough" aria-label="Riscado" title="Riscado"><s>T</s></button><button type="button" data-fmt="heading" aria-label="Título" title="Título">H</button><button type="button" data-fmt="insertUnorderedList" aria-label="Lista com marcadores" title="Lista com marcadores">•</button><button type="button" data-fmt="insertOrderedList" aria-label="Lista numerada" title="Lista numerada">1.</button></div><div class="hist"><button type="button" id="undoBtn" aria-label="Desfazer" title="Desfazer">↶</button><button type="button" id="redoBtn" aria-label="Refazer" title="Refazer">↷</button></div></div>
   <div id="textBox">
-    <div id="noteBody" contenteditable="true" role="textbox" aria-multiline="true" autocapitalize="sentences" aria-label="Texto da nota" data-placeholder="Escreva aqui"></div>
+    <div id="noteBody" contenteditable="true" role="textbox" aria-multiline="true" autocapitalize="sentences" aria-label="Texto da nota" data-placeholder="Comece a escrever…"></div>
     <button type="button" id="launchBtn" hidden></button>
   </div>
   <div id="listBox" hidden>
@@ -600,18 +600,18 @@ html.locked body>*:not(#lock){display:none!important}
   <div class="row"><h3 id="payTitle">Pagar despesa</h3><button type="button" data-close aria-label="Fechar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="mut" id="payInfo"></div>
   <div class="chips"><button type="button" data-frac="1">Valor total</button><button type="button" data-frac="0.5">Metade</button></div>
-  <input id="payValue" inputmode="decimal" autocomplete="off" aria-label="Valor a pagar" data-math style="width:100%">
+  <input id="payValue" inputmode="decimal" autocomplete="off" aria-label="Valor a pagar" placeholder="Quanto vai pagar?" data-math style="width:100%">
   <label class="mut field2">Sai de<select id="payAcc"></select></label>
   <div class="actions"><button type="button" id="payBtn" class="primary">Pagar</button></div>
 </dialog>
 <dialog id="invDlg" aria-labelledby="invTitle">
   <div class="row"><h3 id="invTitle"></h3><button type="button" data-close aria-label="Fechar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-  <label class="mut field2">Descrição<input id="invName" maxlength="80" autocapitalize="characters" placeholder="Ex: PETR4, CDB, Bitcoin"></label>
+  <label class="mut field2">Descrição<input id="invName" maxlength="80" autocapitalize="characters" placeholder="Ex.: PETR4, CDB ou Bitcoin"></label>
   <label class="mut field2">Tipo<select id="invType"></select></label>
-  <div class="opts2"><label class="mut">Preço de compra (unidade)<input id="invPrice" inputmode="decimal" autocomplete="off" data-math></label><label class="mut">Quantidade<input id="invQty" inputmode="decimal" autocomplete="off"></label></div>
+  <div class="opts2"><label class="mut">Preço por unidade<input placeholder="Ex.: 35,50" id="invPrice" inputmode="decimal" autocomplete="off" data-math></label><label class="mut">Quantidade<input placeholder="Ex.: 10" id="invQty" inputmode="decimal" autocomplete="off"></label></div>
   <b id="invTotal"></b>
-  <div class="opts2"><label class="mut">Data da compra<input id="invDate" type="date"></label><label class="mut">Instituição (opcional)<input id="invBank" maxlength="40" autocapitalize="words"></label></div>
-  <label class="mut field2">Valor atual total (opcional)<input id="invNow" inputmode="decimal" autocomplete="off" data-math></label>
+  <div class="opts2"><label class="mut">Data da compra<input id="invDate" type="date"></label><label class="mut">Instituição (opcional)<input placeholder="Ex.: Nubank" id="invBank" maxlength="40" autocapitalize="words"></label></div>
+  <label class="mut field2">Quanto vale hoje (opcional)<input placeholder="Total investido mais rendimento" id="invNow" inputmode="decimal" autocomplete="off" data-math></label>
   <div id="invLaunchBox"><label class="li"><span class="grow">Lançar a saída<span class="mut">Desconta o total da conta escolhida.</span></span><input type="checkbox" role="switch" id="invLaunch"></label><label class="mut field2">Sai de<select id="invAcc"></select></label></div>
   <div class="mut" id="invNote">Editar não altera o lançamento já criado.</div>
   <div class="actions spread"><button type="button" id="invDel" class="danger">Excluir</button><button type="button" id="invSave" class="primary">Salvar</button></div>
@@ -1368,7 +1368,8 @@ function showBill(id, key) {
      <div class="mut">Fecha ${brDate(dayOf(k, a.card.close))} · vence ${brDate(bill.date)}${billState(bill) ? ` · ${billState(bill)}` : ''}</div>
      <b class="val big-val">${money(bill.total)}</b>
      <dl class="dl">${bill.paid ? `<dt>Já pago</dt><dd>${money(bill.paid)}</dd>` : ''}${older ? `<dt>Faturas anteriores em aberto</dt><dd class="out">${money(older)}</dd>` : ''}<dt>Falta pagar</dt><dd>${money(owed)}</dd></dl>
-     <div class="qrow"><input id="billText" autocomplete="off" maxlength="200" autocapitalize="sentences" enterkeyhint="done" placeholder="Ex: TV 1200 10x" aria-label="Item da fatura">${button('add', ui('plus'), 'primary')}</div>
+     <div class="qrow"><input id="billText" autocomplete="off" maxlength="200" autocapitalize="sentences" enterkeyhint="done" placeholder="Ex.: Pizza 60" aria-label="Item da fatura">${button('add', ui('plus'), 'primary')}</div>
+     <div class="mut" style="margin-top:6px">Escreva o item e o valor. Para parcelar, acrescente 10x. Ex.: TV 1200 10x.</div>
      <div class="btns" style="margin-top:12px">${owed ? button('pay', 'Pagar') : ''}${button('fee', 'Juros')}${parcelsAhead(a).length ? button('early', 'Antecipar parcelas') : ''}${button('edit', 'Editar cartão')}</div>
      <h3 class="sec">${plural(list.length, 'item', 'itens')}</h3>
      ${list.map(e => itemHtml(e, '', id)).join('') || '<div class="empty">Nenhum item nesta fatura.</div>'}`, 'account');
@@ -1418,8 +1419,8 @@ function showEarly() {
   openInfo(a.name,
     `<button type="button" class="back" data-cardact="back">${ui('left')} Voltar</button>
      <label class="mut field2">Compra<select id="earlyBuy">${options(groups.map(g => ({ id: g[0].series, name: `${g[0].description} · ${g.length}x a vencer` })))}</select></label>
-     <label class="mut field2">Quantas parcelas<input id="earlyCount" type="number" inputmode="numeric" min="1"></label>
-     <label class="mut field2">Valor pago, com o desconto<input id="earlyValue" inputmode="decimal" autocomplete="off" data-math></label>
+     <label class="mut field2">Quantas parcelas antecipar<input id="earlyCount" type="number" inputmode="numeric" min="1"></label>
+     <label class="mut field2">Valor pago, já com o desconto<input id="earlyValue" inputmode="decimal" autocomplete="off" data-math></label>
      <div class="mut" id="earlyInfo"></div>
      <label class="mut field2">Sai de<select id="earlyAcc">${options(payers(), homeAccount())}</select></label>
      <div class="btns" style="margin-top:12px"><button type="button" data-cardact="anticipate" class="primary">Antecipar</button></div>`, 'early');
@@ -1980,7 +1981,7 @@ function openDetail(id, back = null) {
      <div class="row"><span>${ico(e.icon, e.category)} <b>${esc(e.description)}</b></span></div>
      <b class="val big-val ${e.transfer ? 'mut2' : CLS[e.type]}">${money(e.value)}</b>
      <dl class="dl">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
-     <label class="mut field2">Anotação<textarea id="detailMemo" rows="1" maxlength="2000" autocapitalize="sentences" placeholder="Escreva uma anotação">${esc(e.memo || '')}</textarea></label>
+     <label class="mut field2">Anotação<textarea id="detailMemo" rows="1" maxlength="2000" autocapitalize="sentences" placeholder="Detalhes para lembrar (opcional)">${esc(e.memo || '')}</textarea></label>
      <div class="files">${fileRows(e.files || [], '')}${note ? `<button type="button" data-opennote="${esc(note.id)}">Abrir nota: ${esc(note.title || 'Sem título')}</button>` : ''}</div>
      <div class="btns" style="margin-top:12px">${pending ? (e.type === 'expense' && !e.transfer ? button('pay', 'Pagar', 'primary') : button('effect', 'Efetivar hoje', 'primary')) : e.adjust ? '' : button('unpay', 'Não efetivado')}${pending ? button('ics', 'Lembrar na agenda') : ''}${button('edit', 'Editar')}${button('del', 'Excluir', 'danger')}</div>`, 'entry');
   grow($('detailMemo'));
@@ -2175,7 +2176,7 @@ function couplePage() {
   const all = list.reduce((s, [, f]) => { for (const k in f) s[k] = Math.round(((s[k] || 0) + f[k]) * 100) / 100; return s; }, {});
   const card = (title, f) => `<div class="person"><b class="cut">${esc(title)}</b><dl class="dl"><dt>Em contas</dt><dd>${money(f.cash)}</dd><dt>Reservado</dt><dd>${money(f.held)}</dd><dt>Ganhos do mês</dt><dd class="in">${money(f.income)}</dd><dt>Despesas do mês</dt><dd class="out">${money(f.expense)}</dd></dl></div>`;
   return `${head}
-   <div class="opts2"><label class="mut">Seu nome<input id="profileName" maxlength="30" autocapitalize="words" value="${esc(settings.name)}" placeholder="Perfil 1"></label><label class="mut">Segunda pessoa<input id="partnerName" maxlength="30" autocapitalize="words" value="${esc(settings.partner)}" placeholder="Perfil 2"></label></div>
+   <div class="opts2"><label class="mut">Seu nome<input id="profileName" maxlength="30" autocapitalize="words" value="${esc(settings.name)}" placeholder="Seu primeiro nome"></label><label class="mut">Nome da outra pessoa<input id="partnerName" maxlength="30" autocapitalize="words" value="${esc(settings.partner)}" placeholder="Primeiro nome dela"></label></div>
    ${toggle('joinOn', settings.join, 'Juntar saldos', 'Desligado, cada perfil tem a sua tela: arraste os cards ou toque no nome.')}
    <h3 class="sec">Valores de cada perfil</h3>
    <div class="people">${list.map(([w, f]) => card(whoName(w), f)).join('')}${card('Juntos', all)}</div>
@@ -2315,7 +2316,7 @@ function showSpend() {
   openInfo('Quanto posso gastar',
     `<span class="mut">Por dia, até o fim do mês</span><br><b class="big-val ${b.free > 0 ? 'in' : 'out'}">${money(b.perDay)}</b>
      <dl class="dl">${line('Saldo disponível hoje', money(b.balance))}${line('Ganhos previstos no mês', '+' + money(b.incoming))}${line('Contas a pagar no mês', '-' + money(b.bills))}${line('Falta guardar da meta', '-' + money(b.goal))}${line('<b>Livre para gastar</b>', `<b>${money(b.free)}</b>`)}${line('Dias restantes', b.days)}${line('Gasto avulso de hoje', money(b.spent))}</dl>
-     <label class="mut field2">Meta para guardar por mês (opcional)<input id="goal" inputmode="decimal" autocomplete="off" value="${b.goal || settings.goal ? signed(settings.goal) : ''}" placeholder="Ex: 500,00"></label>
+     <label class="mut field2">Meta para guardar por mês (opcional)<input id="goal" inputmode="decimal" autocomplete="off" value="${b.goal || settings.goal ? signed(settings.goal) : ''}" placeholder="Ex.: 500,00"></label>
      <h3 class="sec">Seus hábitos</h3>
      <div class="mut">${!settings.ai ? 'Ligue a IA local em Preferências para analisar seus hábitos.' : !b.pace ? 'Ainda aprendendo: são precisos 14 dias de lançamentos para estimar seu ritmo.'
       : `Nos últimos ${b.span} dias você gastou em média ${money(b.pace)} por dia em despesas avulsas. ${rest >= 0 ? `Nesse ritmo, sobram ${money(rest)} no fim do mês.` : `Nesse ritmo, faltam ${money(-rest)} até o fim do mês.`}${b.top ? ` A maior parte é ${esc(b.top.name)} (${b.top.share}%).` : ''}`}</div>
@@ -2388,7 +2389,7 @@ function showSettings(page = settingsPage) {
   const action = (id, icon, title, text) => `<button type="button" id="${id}" class="li">${icon}<span class="grow">${title}<span class="mut">${text}</span></span></button>`;
   const body = {
     couple: couplePage,
-    profile: () => `<label class="mut field2">Seu nome<input id="profileName" maxlength="30" autocapitalize="words" autocomplete="name" value="${esc(settings.name)}" placeholder="Como quer ser chamado"></label>
+    profile: () => `<label class="mut field2">Seu nome<input id="profileName" maxlength="30" autocapitalize="words" autocomplete="name" value="${esc(settings.name)}" placeholder="Como você quer ser chamado?"></label>
      ${photoRow('a')}${settings.couple ? photoRow('b') : ''}
      <p class="mut">Fica salvo só neste aparelho e vai junto no backup. Ainda não há login nem sincronização entre aparelhos.</p>`,
     prefs: () => `${toggle('cumulative', settings.cumulativeBalance, 'Saldo acumulativo', 'Soma o saldo dos meses anteriores.')}
@@ -2402,7 +2403,7 @@ function showSettings(page = settingsPage) {
      <h3 class="sec">Ícones das categorias</h3>
      <div class="mut">Toque para trocar o ícone.</div>
      <div class="chips" style="margin-top:8px">${[...new Set([...cats, ...RULES.map(r => r.name), 'Outros'])].map(c => `<button type="button" data-iconcat="${esc(c)}" class="${c === iconCat ? 'on' : ''}">${ico(iconOf(c), c)} ${esc(c)}</button>`).join('')}</div>
-     ${iconCat ? `<div class="row" style="margin-top:10px"><input id="iconInput" class="grow" placeholder="1–2 letras ou emoji"><button type="button" id="iconBtn">Aplicar</button><button type="button" id="iconReset">Padrão</button></div>
+     ${iconCat ? `<div class="row" style="margin-top:10px"><input id="iconInput" class="grow" placeholder="Emoji"><button type="button" id="iconBtn">Aplicar</button><button type="button" id="iconReset">Padrão</button></div>
      <div class="emojis">${EMOJIS.map(e => `<button type="button" data-caticon="${e}">${ico(e)}</button>`).join('')}</div>` : ''}`,
     data: () => `<h3 class="sec">Backup</h3>
      ${toggle('autoFile', settings.autoFile, 'Arquivo automático', 'Baixa o backup uma vez por dia, quando você salva algo.')}
@@ -3533,7 +3534,7 @@ const totalsOf = items => {
 function addRow(item = { t: '', v: 0, ok: false }, after) {
   const row = document.createElement('div');
   row.className = `li-row${item.ok ? ' ok' : ''}`;
-  row.innerHTML = `<input type="checkbox" aria-label="Ok"${item.ok ? ' checked' : ''}><input class="lt" maxlength="140" autocapitalize="sentences" placeholder="Item (ex: Arroz 25,90)" aria-label="Item" value="${esc(item.t)}"><input class="lv" inputmode="${NUMPAD}" data-math placeholder=" " aria-label="Valor" value="${item.v ? signed(item.v) : ''}"><button type="button" data-rmitem aria-label="Remover item">${ui('x')}</button>`;
+  row.innerHTML = `<input type="checkbox" aria-label="Ok"${item.ok ? ' checked' : ''}><input class="lt" maxlength="140" autocapitalize="sentences" placeholder="Item e valor. Ex.: Arroz 25,90" aria-label="Item" value="${esc(item.t)}"><input class="lv" inputmode="${NUMPAD}" data-math placeholder=" " aria-label="Valor" value="${item.v ? signed(item.v) : ''}"><button type="button" data-rmitem aria-label="Remover item">${ui('x')}</button>`;
   after ? after.after(row) : $('noteItems').append(row);
   return row;
 }

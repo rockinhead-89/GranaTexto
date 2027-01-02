@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-uPIr8UohA4IfIvmUpTuc/epTdVJnjlTXybp7mv2eXMA='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTKunprPKeF9HYB4lXg/vSu3rnH1NZov8+6QKNrbHKw=' 'sha256-a0fIryy2ds6oUqHw9QVbW0d1y54moKtKTz532r/F+4g='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>GranaTexto</title>
@@ -204,6 +204,7 @@ dialog .actions button:only-child{width:100%;min-height:44px}
 #accounts{margin-top:16px}.acchead b{font-size:15px}
 .acchead button{display:flex;align-items:center;gap:4px;padding:5px 12px;border-radius:99px;font-size:12px}.acchead .ic{width:14px;height:14px}
 .acctabs{display:flex;align-items:center;gap:8px}.acctabs i{color:var(--line);font-style:normal}.acchead .acctabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--mut);padding:3px 1px;font-size:15px;font-weight:700}.acchead .acctabs button[aria-pressed=true]{color:var(--txt);border-bottom-color:var(--in)}.noacc{padding:18px 0;font-size:13px}
+.accstack{display:grid;grid-template-columns:minmax(0,1fr)}.accstack>*{grid-area:1/1;min-width:0}.accstack>.off{visibility:hidden}
 .accs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:8px 0 0}
 .accs button{display:flex;align-items:center;gap:10px;text-align:left;height:62px;padding:0 12px;min-width:0;border-radius:14px}
 .accs button::after{content:"›";color:var(--mut);font-size:18px}
@@ -216,7 +217,7 @@ main{max-width:1800px;padding-left:max(16px,env(safe-area-inset-left,0px));paddi
 #money{display:grid;grid-template-columns:minmax(0,1fr) clamp(220px,32%,380px);align-items:start;column-gap:14px}
 #months,#summary{grid-column:1/-1}
 #noteList[data-view=tiles]{grid-auto-rows:134px}
-.accs{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.accs{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 #history{min-width:0}#histHead,#chartBtn{margin-top:16px}
 #chartBtn{position:sticky;top:12px;min-width:0}
 #chartBtn .side{flex-direction:column;align-items:stretch}#chartBtn .side .pie{width:min(250px,85%);align-self:center}
@@ -282,7 +283,7 @@ main{display:flex;flex-direction:column;height:100vh;height:100dvh;padding-botto
 @media (orientation:landscape) and (min-width:640px) and (max-width:759.98px),(min-width:700px) and (max-width:759.98px){#summary{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.accs button{gap:6px;padding:0 8px}.accs button>.ic{display:none}#sum b{font-size:13px}#sum .mut{font-size:10.5px}.hero{padding:2px 0}#resumo{padding:0 8px}}
 @media (orientation:landscape) and (min-width:640px) and (max-width:759.98px),(min-width:700px) and (max-width:759.98px),(max-width:359.98px){.hero>b{width:100%;text-align:center;line-height:1.15}.facts{flex:none;width:100%;max-width:none;min-width:0;font-size:10.5px;line-height:1.3}#sum{grid-template-columns:repeat(3,auto);justify-content:space-between}}
 @media (min-width:1100px){
-.accs:not(.flow):has(>:nth-child(7)){grid-template-columns:repeat(3,minmax(0,1fr))}
+.accs.many:not(.flow){grid-template-columns:repeat(3,minmax(0,1fr))}
 .accs.flow{grid-auto-columns:calc((100% - 16px)/3)}.accs.flow.peek{grid-auto-columns:calc((100% - 16px)/3 - 10px)}
 }
 /* deitado e baixo (barra do navegador ocupando a tela): linhas menores para o campo de digitação aparecer */
@@ -1588,11 +1589,15 @@ function render() {
     reserved ? `<span class="mut cut"><span class="kv">Reservado: <span class="inv">${money(reserved)}</span></span></span>` : ''}</span>` : ''}</button>${current ? `<button type="button" id="adjustBtn" title="Ajustar saldo" aria-label="Ajustar saldo">${svg('<path d="M4 20l1-4L16 5a2.100 2.100 0 0 1 3 3L8 19z"/><path d="M14 7l3 3"/>')}</button>` : ''}</div>`;
   $('sum').innerHTML = Object.entries(TYPES).map(([k, label]) =>
     `<button type="button" data-card="${k}"><span class="mut">${label} ›</span><b class="${CLS[k]}">${money(t[k])}</b>${k === 'investment' && invest.length ? `<span class="mut">Carteira: ${money(applied(invest))}</span>` : ''}</button>`).join('');
-  const held = balances();
-  const shown = tabAccounts(), cards = accTab === 'card';
+  const held = balances(), cls = accClass(), cards = accTab === 'card';
   const tab = (key, label) => `<button type="button" data-acctab="${key}" aria-pressed="${accTab === key}">${label}</button>`;
-  $('accounts').innerHTML = `<div class="row acchead"><span class="acctabs">${tab('money', 'Contas')}<i aria-hidden="true">|</i>${tab('card', 'Cartões')}</span><button type="button" data-acc="" aria-label="${cards ? 'Novo cartão' : 'Nova conta'}">${ui('plus')} ${cards ? 'Novo' : 'Nova'}</button></div><div class="accs${accClass()}">` + shown.map(a =>
-    a.card ? cardTile(a) : `<button type="button" data-acc="${esc(a.id)}"${a.hold ? ' class="held" title="Conta separada: não soma no saldo"' : ''}>${ico(faceOf(a))}<span class="grow"><span class="mut cut">${esc(a.name)}</span><b class="cut${held[a.id] < 0 ? ' out' : ''}">${money(held[a.id])}</b></span></button>`).join('') + '</div>' + (shown.length ? '' : '<div class="mut noacc">Nenhum cartão. Toque em Novo para cadastrar.</div>');
+  const tile = a => a.card ? cardTile(a) : `<button type="button" data-acc="${esc(a.id)}"${a.hold ? ' class="held" title="Conta separada: não soma no saldo"' : ''}>${ico(faceOf(a))}<span class="grow"><span class="mut cut">${esc(a.name)}</span><b class="cut${held[a.id] < 0 ? ' out' : ''}">${money(held[a.id])}</b></span></button>`;
+  // as duas abas ocupam o mesmo espaço: trocar de aba não muda o tamanho de nada
+  const panel = key => {
+    const list = tabAccounts(key), off = key === accTab ? '' : ' off';
+    return list.length ? `<div class="accs${cls}${off}">${list.map(tile).join('')}</div>` : `<div class="mut noacc${off}">Nenhum cartão. Toque em Novo para cadastrar.</div>`;
+  };
+  $('accounts').innerHTML = `<div class="row acchead"><span class="acctabs">${tab('money', 'Contas')}<i aria-hidden="true">|</i>${tab('card', 'Cartões')}</span><button type="button" data-acc="" aria-label="${cards ? 'Novo cartão' : 'Nova conta'}">${ui('plus')} ${cards ? 'Novo' : 'Nova'}</button></div><div class="accstack">${panel('money')}${panel('card')}</div>`;
   fitValues();
   renderWho();
   setupAccs();
@@ -1611,14 +1616,14 @@ function reservedTotal() {
 }
 // contas e cartões ficam em abas separadas
 let accTab = 'money';
-const tabAccounts = () => accounts.filter(a => mine(a.id) && !!a.card === (accTab === 'card'));
+const tabAccounts = tab => accounts.filter(a => mine(a.id) && !!a.card === (tab === 'card'));
 // contas: passando do espaço visível (1 linha em pé, 3 deitado), o resto desliza para o lado
 const NARROW = matchMedia('(max-width:599px)');
 const SIDE = matchMedia('(orientation:landscape) and (min-width:640px), (min-width:700px)'), BROAD = matchMedia('(min-width:1100px)');
 function accClass() {
-  const n = tabAccounts().length;
+  const n = Math.max(tabAccounts('money').length, tabAccounts('card').length);
   const [fit, peek] = BROAD.matches ? [9, 18] : SIDE.matches ? [6, 12] : NARROW.matches ? [2, 4] : [4, 8];
-  return n <= fit ? '' : n > peek ? ' flow peek' : ' flow';
+  return (n > 6 ? ' many' : '') + (n <= fit ? '' : n > peek ? ' flow peek' : ' flow');
 }
 // quem está saindo da tela encolhe e esmaece conforme desliza
 function fadeAccs(box) {
@@ -1633,7 +1638,7 @@ function fadeAccs(box) {
 }
 let accScroll = 0;
 function setupAccs() {
-  const box = document.querySelector('.accs.flow');
+  const box = document.querySelector('.accs.flow:not(.off)');
   if (!box) return;
   box.scrollLeft = accScroll;
   let frame = 0;
